@@ -243,5 +243,5 @@
 
 ## پیوست: فایل‌های همراه
 
-- `docs/workflow-training-slides-fa.pptx` — ارائهٔ آمادهٔ ۱۱ اسلایدی با داده‌های نمایشی.
+- `docs/workflow-training-slides-fa.pptx` — ارائهٔ آمادهٔ ۱۱ تا ۱۲ اسلایدی با داده‌های نمایشی.
 - `docs/workflow-ai-presentation-prompt-fa.md` — پرامپت آماده برای ساخت کلیپ یا ارائه با هوش مصنوعی و فهرست ابزارهای رایگان.
