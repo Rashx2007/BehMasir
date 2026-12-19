@@ -23,10 +23,60 @@ async function renderWorkflowPanel(force=false,append=false){
  }catch(e){if(seq!==wfSequence)return;workflowData=null;root.replaceChildren();root.textContent=e.message;if(e.status===401)lockServerView();else closeModal();showToast('error',e.message)}
  finally{wfLoading=false}
 }
+const WF_STAGES=['ثبت','تأیید واحد','تأیید ناوگان','تخصیص','اجرا و پایان مأموریت'];
+function wfStageIndex(r){
+ switch(r.state){
+  case 'awaiting_approver':case 'awaiting_unit':return 1;
+  case 'awaiting_fleet':return 2;
+  case 'awaiting_dispatch':return 3;
+  case 'scheduled':case 'enroute':case 'delivered':return 4;
+  case 'returned':return 0;
+  default:return -1;
+ }
+}
+function wfStateTone(r){
+ if(r.state==='scheduled'){
+  if(r.progress==='delivered')return 'done';
+  if(r.progress==='enroute')return 'move';
+  if(r.progress==='cancelled')return 'danger';
+  return 'move';
+ }
+ switch(r.state){
+  case 'returned':return 'warn';
+  case 'rejected':return 'danger';
+  case 'cancelled':return 'muted';
+  default:return 'wait';
+ }
+}
+function wfProgressBar(r){
+ const idx=wfStageIndex(r),stopped=idx<0,tone=wfStateTone(r);
+ const progressLabel=r.state==='scheduled'&&r.progress?({scheduled:'زمان‌بندی‌شده',enroute:'در حال اجرا',delivered:'انجام‌شده',cancelled:'لغوشده'})[r.progress]:null;
+ const stateLabel=progressLabel||WF_STATE[r.state]||r.state;
+ const caption=stopped?`مسیر متوقف شد — ${stateLabel}`:`مرحلهٔ فعلی: ${WF_STAGES[idx]}${progressLabel?` (${progressLabel})`:''}`;
+ const items=WF_STAGES.map((label,i)=>{
+  const cls=['wf-flow-step','wf-stage-'+(i+1)];
+  if(stopped||i>idx)cls.push('is-future');
+  else if(i<idx)cls.push('is-done');
+  else cls.push('is-current','is-tone-'+tone);
+  return `<li class="${cls.join(' ')}"${i===idx?' aria-current="step"':''}><span class="wf-flow-number" aria-hidden="true">${faNum(i+1)}</span><span class="wf-flow-label">${label}</span></li>`;
+ }).join('');
+   return `<div class="wf-progress${stopped?' is-stopped':''}" data-tour="wf-progress" role="group" aria-label="${esc(caption)}"><div class="wf-progress-head"><span>${esc(caption)}</span><span class="wf-state-chip tone-${tone}">${esc(stateLabel)}</span></div><ol class="wf-flow-steps wf-flow-steps--compact" aria-label="مراحل گردش درخواست">${items}</ol></div>`;
+}
+function wfFlowIntro(items=[]){
+ const counts=new Array(WF_STAGES.length).fill(0);
+ for(const r of items){const i=wfStageIndex(r);if(i>=0)counts[i]++}
+ const steps=WF_STAGES.map((label,i)=>`<li class="wf-flow-step wf-stage-${i+1}${counts[i]?' has-items':''}"><span class="wf-flow-number" aria-hidden="true">${faNum(i+1)}</span><span class="wf-flow-label">${label}</span>${counts[i]?`<span class="wf-flow-count" title="${faNum(counts[i])} پرونده در این مرحله">${faNum(counts[i])}</span>`:''}</li>`).join('');
+   return `<section class="management-card wf-intro" data-tour="wf-intro" aria-labelledby="wfFlowTitle"><div class="wf-flow-head"><div><span class="wf-flow-eyebrow">از ثبت تا پایان مأموریت</span><h2 id="wfFlowTitle">گردش درخواست و تأییدها</h2></div><span class="wf-flow-caption">مسیر رسیدگی</span></div><ol class="wf-flow-steps" data-tour="wf-overview" aria-label="مراحل گردش درخواست">${steps}</ol><div class="wf-flow-notes" data-tour="wf-rules"><p><span class="wf-note-icon" aria-hidden="true">i</span><span>خود ثبت‌کننده و بهره‌بردار نمی‌توانند همان درخواست را تأیید کنند.</span></p><p><span class="wf-note-icon" aria-hidden="true">i</span><span>در وضعیتی که درخواست در حالتِ منتظرِ تأیید است، هنوز برای آن، خودرو یا ظرفیتی رزرو نشده است.</span></p></div></section>`;
+}
+function wfDecisionReason(r){
+ if(r.state!=='returned'&&r.state!=='rejected')return '';
+ const title=r.state==='rejected'?'دلیل رد نهایی':'دلیل بازگرداندن برای اصلاح';
+ return `<div class="wf-decision-reason"><strong>${title}</strong><p>${r.decisionReason?esc(r.decisionReason):'دلیل ثبت‌شده در دسترس نیست.'}</p></div>`;
+}
 function wfRender(){
  const d=workflowData,root=document.getElementById('workflowPanel');if(!d||!currentUser){root.replaceChildren();return}
- const rows=d.items.map(r=>`<article class="management-card wf-request"><div class="wf-row"><h3>پروندهٔ ${faNum(r.id)} — ${esc(WF_STATE[r.state]||r.state)}</h3><span class="badge">نسخهٔ اطلاعات ${faNum(r.contentVersion)}</span></div><p><strong>${esc(r.origin)} ← ${esc(r.destination)}</strong><br>${esc(r.unit)} · ${esc(formatRouteDate(r.date))} · <span dir="ltr">${esc(String(r.time).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]))}</span></p><p>ثبت‌کننده: ${esc(r.creator)} · بهره‌بردار: ${esc(r.beneficiary)}</p><p class="wf-text">${esc(r.needs)}</p>${r.transportRequestId?`<p>شمارهٔ مأموریت: <strong>${faNum(r.transportRequestId)}</strong> · ${esc(({scheduled:'زمان‌بندی‌شده',enroute:'در حال اجرا',delivered:'انجام‌شده',cancelled:'لغوشده'})[r.progress]||'در انتظار اجرا')}</p>`:''}<div class="wf-actions">${r.actions.filter(a=>Object.hasOwn(WF_ACTION,a)).map(a=>`<button class="quiet-button" onclick="wfOpenAction(${r.id},'${a}')">${esc(WF_ACTION[a])}</button>`).join('')}</div></article>`).join('');
- root.innerHTML=`<div class="management-card wf-intro"><h2>گردش درخواست و تأییدها</h2><p>ثبت ← تأیید واحد ← تأیید ناوگان ← تخصیص ← اجرا و پایان مأموریت<br>ثبت‌کننده و بهره‌بردار نمی‌توانند همان درخواست را تأیید کنند. درخواستِ منتظر تأیید، خودرو یا ظرفیت رزرو نمی‌کند.</p></div><div class="wf-actions">${d.settings.enabled&&d.createUnits.length?'<button class="btn-primary" onclick="wfOpenRequest()">ثبت درخواست جدید</button>':''}${d.canSections?'<button class="quiet-button" onclick="wfOpenSettings()">فعال‌سازی و بخش‌های ناوگان</button>':''}${d.canGrants?'<button class="quiet-button" onclick="wfOpenGrant()">تعریف مجوز / تأییدکننده</button>':''}<button class="quiet-button" onclick="renderWorkflowPanel(true)">تازه‌سازی</button></div>${!d.settings.enabled?'<div class="management-card"><strong>گردش جدید هنوز غیرفعال است.</strong><p>مدیر سیستم ابتدا کاربران، مجوزهای ثبت، تأیید واحد، تأیید ناوگان و تخصیص را تعریف کند؛ سپس بخش‌های موردنیاز و گردش را فعال کند. نقش‌ها به‌تنهایی مجوز تأیید ایجاد نمی‌کنند.</p></div>':''}${wfOperation?'<div class="management-card"><p>نتیجهٔ یک ارسال قبلی نیاز به بررسی دارد. فهرست را بررسی کنید؛ ارسال را کورکورانه تکرار نکنید.</p><button class="quiet-button" onclick="wfAcknowledgeOperation()">نتیجه را بررسی کردم</button></div>':''}<div class="wf-list">${rows||'<div class="management-card">پرونده‌ای در محدودهٔ مجاز شما وجود ندارد.</div>'}</div>${d.cursor?'<button class="quiet-button" onclick="renderWorkflowPanel(true,true)">پرونده‌های قدیمی‌تر</button>':''}${d.canGrants?`<div class="management-card"><h3>مجوزهای گردش درخواست</h3><p>عضویت در واحد، به‌تنهایی مجوز تأیید یا مشاهدهٔ زیرواحدها نیست. تعیین نقش حساب در بخش کاربران، و تعیین مجوز گردش در این قسمت انجام می‌شود.</p>${d.grants.map(g=>`<article class="wf-grant"><p><strong>${esc(g.userName)}</strong> — ${esc(WF_CAP[g.capability]||g.capability)}<br>${esc(g.unitName)}${g.includeDescendants?' و زیرواحدهای آن':''} · ${g.active?'فعال':'غیرفعال'}</p><button class="quiet-button" onclick="wfOpenGrant(${g.id})">ویرایش مجوز</button></article>`).join('')||'<p>مجوزی تعریف نشده است.</p>'}</div>`:''}`;
+ const rows=d.items.map(r=>`<article class="management-card wf-request" data-tour="wf-request"><div class="wf-row"><h3>پروندهٔ ${faNum(r.id)} — ${esc(WF_STATE[r.state]||r.state)}</h3><span class="badge">نسخهٔ اطلاعات ${faNum(r.contentVersion)}</span></div><p><strong>${esc(r.origin)} ← ${esc(r.destination)}</strong><br>${esc(r.unit)} · ${esc(formatRouteDate(r.date))} · <span dir="ltr">${esc(String(r.time).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]))}</span></p><p>ثبت‌کننده: ${esc(r.creator)} · بهره‌بردار: ${esc(r.beneficiary)}</p><p class="wf-text">${esc(r.needs)}</p>${wfDecisionReason(r)}${wfProgressBar(r)}${r.transportRequestId?`<p>شمارهٔ مأموریت: <strong>${faNum(r.transportRequestId)}</strong> · ${esc(({scheduled:'زمان‌بندی‌شده',enroute:'در حال اجرا',delivered:'انجام‌شده',cancelled:'لغوشده'})[r.progress]||'در انتظار اجرا')}</p>`:''}<div class="wf-actions" data-tour="wf-request-actions">${r.actions.filter(a=>Object.hasOwn(WF_ACTION,a)).map(a=>`<button class="quiet-button" onclick="wfOpenAction(${r.id},'${a}')">${esc(WF_ACTION[a])}</button>`).join('')}</div></article>`).join('');
+ root.innerHTML=`${wfFlowIntro(d.items)}<div class="wf-actions" data-tour="wf-toolbar">${d.settings.enabled&&d.createUnits.length?'<button class="btn-primary" data-tour="wf-create" onclick="wfOpenRequest()">ثبت درخواست جدید</button>':''}${d.canSections?'<button class="quiet-button" data-tour="wf-sections" onclick="wfOpenSettings()">فعال‌سازی و بخش‌های ناوگان</button>':''}${d.canGrants?'<button class="quiet-button" data-tour="wf-grant-btn" onclick="wfOpenGrant()">تعریف مجوز / تأییدکننده</button>':''}<button class="quiet-button" data-tour="wf-refresh" onclick="renderWorkflowPanel(true)">تازه‌سازی</button></div>${!d.settings.enabled?'<div class="management-card"><strong>گردش جدید هنوز غیرفعال است.</strong><p>مدیر سیستم ابتدا کاربران، مجوزهای ثبت، تأیید واحد، تأیید ناوگان و تخصیص را تعریف کند؛ سپس بخش‌های موردنیاز و گردش را فعال کند. نقش‌ها به‌تنهایی مجوز تأیید ایجاد نمی‌کنند.</p></div>':''}${wfOperation?'<div class="management-card"><p>نتیجهٔ یک ارسال قبلی نیاز به بررسی دارد. فهرست را بررسی کنید؛ ارسال را کورکورانه تکرار نکنید.</p><button class="quiet-button" onclick="wfAcknowledgeOperation()">نتیجه را بررسی کردم</button></div>':''}<div class="wf-list" data-tour="wf-list">${rows||'<div class="management-card">پرونده‌ای در محدودهٔ مجاز شما وجود ندارد.</div>'}</div>${d.cursor?'<button class="quiet-button" onclick="renderWorkflowPanel(true,true)">پرونده‌های قدیمی‌تر</button>':''}${d.canGrants?`<div class="management-card" data-tour="wf-grants"><h3>مجوزهای گردش درخواست</h3><p>عضویت در واحد، به‌تنهایی مجوز تأیید یا مشاهدهٔ زیرواحدها نیست. تعیین نقش حساب در بخش کاربران، و تعیین مجوز گردش در این قسمت انجام می‌شود.</p>${d.grants.map(g=>`<article class="wf-grant"><p><strong>${esc(g.userName)}</strong> — ${esc(WF_CAP[g.capability]||g.capability)}<br>${esc(g.unitName)}${g.includeDescendants?' و زیرواحدهای آن':''} · ${g.active?'فعال':'غیرفعال'}</p><button class="quiet-button" onclick="wfOpenGrant(${g.id})">ویرایش مجوز</button></article>`).join('')||'<p>مجوزی تعریف نشده است.</p>'}</div>`:''}`;
 }
 function wfModal(title,body,submit,label='ثبت'){
  closeModal();document.getElementById('modalRoot').innerHTML=`<div class="modal-overlay"><section class="modal-box wf-dialog"><div class="modal-head"><h2 class="modal-title">${esc(title)}</h2><button class="modal-close" aria-label="بستن" onclick="closeModal()">×</button></div><form onsubmit="event.preventDefault();${submit}"><div class="modal-body form-grid">${body}</div><div class="modal-foot"><button type="button" class="btn-secondary" onclick="closeModal()">انصراف</button><button type="submit" class="btn-primary">${esc(label)}</button></div></form></section></div>`;
@@ -104,4 +154,4 @@ async function wfPost(path,b){
  }finally{wfBusy=false;serverBusy=false;await renderWorkflowPanel(true)}
 }
 function wfAcknowledgeOperation(){openLocalConfirm('بررسی نتیجهٔ ارسال','آیا فهرست و نتیجهٔ ارسال قبلی را بررسی کرده‌اید؟ این دکمه عملیاتی را روی سرور تکرار نمی‌کند.',()=>{wfOperation=null;closeModal();wfRender()})}
-setInterval(()=>{if(!document.hidden&&currentTab==='workflow'&&currentUser&&!wfBusy)renderWorkflowPanel(true)},30000);
+setInterval(()=>{if(!document.hidden&&currentTab==='workflow'&&currentUser&&!wfBusy&&!(window.GuideTour&&window.GuideTour.active()))renderWorkflowPanel(true)},30000);

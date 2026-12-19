@@ -1,0 +1,208 @@
+/* Workflow overview, stage ribbon and current decision, scoped to workflow only. */
+.wf-intro { padding: 24px; border: 1px solid var(--border); }
+.wf-flow-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.wf-flow-head h2 { margin: 4px 0 0; color: var(--text); font-size: 1.24rem; }
+.wf-flow-eyebrow { color: var(--primary); font-size: .82rem; font-weight: 700; }
+.wf-flow-caption { color: var(--text-muted); font-size: .8rem; white-space: nowrap; }
+
+/* Theme-toned chevron ribbon (RTL: registration on the right, execution on the left).
+   All stage colors come from the active theme's --primary mixed with --card, so the ribbon
+   follows the user's selected theme (light, dark or colorful) and stays in one hue family. */
+.wf-flow-steps { display: flex; align-items: stretch; gap: 6px; list-style: none; margin: 0; padding: 0; direction: rtl; }
+.wf-flow-step {
+  --step-mix: 10%;
+  position: relative;
+  flex: 1 1 0;
+  min-width: 108px;
+  min-height: 68px;
+  padding: 10px 28px 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: color-mix(in srgb, var(--primary) 55%, var(--text));
+  font-weight: 700;
+  font-size: .9rem;
+  line-height: 1.5;
+  text-align: center;
+  background: color-mix(in srgb, var(--primary) var(--step-mix), var(--card));
+  clip-path: polygon(0 50%, 18px 0, 100% 0, calc(100% - 18px) 50%, 100% 100%, 18px 100%);
+  transition: transform .18s ease, background-color .18s ease, opacity .18s ease;
+}
+/* Overview only: a gentle step from softest (stage 1) to strongest (stage 5), same hue. */
+.wf-stage-1 { --step-mix: 7%; }
+.wf-stage-2 { --step-mix: 10%; }
+.wf-stage-3 { --step-mix: 13%; }
+.wf-stage-4 { --step-mix: 16%; }
+.wf-stage-5 { --step-mix: 19%; }
+.wf-flow-number {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--card));
+  font-size: .82rem;
+  font-weight: 800;
+}
+.wf-flow-label { font-weight: 700; overflow-wrap: anywhere; }
+.wf-flow-count {
+  flex: 0 0 auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--primary) 16%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--primary) 36%, var(--card));
+  color: color-mix(in srgb, var(--primary-dark) 70%, var(--text));
+  font-size: .7rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.wf-flow-step.has-items {
+  --step-mix: 24%;
+  color: color-mix(in srgb, var(--primary-dark) 72%, var(--text));
+}
+
+/* Per-request ribbon: the current stage is the solid theme color, the other stages stay very soft. */
+.wf-progress {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.wf-progress.is-stopped { border-style: dashed; }
+.wf-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--text-muted);
+  font-size: .82rem;
+  font-weight: 600;
+}
+.wf-state-chip {
+  --tone: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tone) 32%, var(--card));
+  background: color-mix(in srgb, var(--tone) 12%, var(--card));
+  color: var(--tone);
+  font-size: .74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tone-wait { --tone: var(--primary); }
+.tone-move { --tone: var(--primary); }
+.tone-done { --tone: var(--success); }
+.tone-warn { --tone: var(--warning); }
+.tone-danger { --tone: var(--danger); }
+.tone-muted { --tone: var(--text-muted); }
+[data-theme="dark"] .wf-state-chip { color: color-mix(in srgb, var(--tone) 55%, white); }
+
+.wf-flow-steps--compact { gap: 4px; }
+.wf-flow-steps--compact .wf-flow-step {
+  --step-mix: 6%;
+  min-width: 92px;
+  min-height: 44px;
+  padding: 6px 22px 6px 16px;
+  gap: 6px;
+  font-size: .76rem;
+  clip-path: polygon(0 50%, 11px 0, 100% 0, calc(100% - 11px) 50%, 100% 100%, 11px 100%);
+  transition: transform .18s ease, background-color .18s ease, opacity .18s ease;
+}
+.wf-flow-steps--compact .wf-flow-number { flex-basis: 22px; width: 22px; height: 22px; font-size: .68rem; }
+.wf-flow-steps--compact .wf-flow-step.is-done {
+  --step-mix: 12%;
+  color: color-mix(in srgb, var(--primary-dark) 62%, var(--text));
+}
+.wf-flow-steps--compact .wf-flow-step.is-future {
+  --step-mix: 4%;
+  color: color-mix(in srgb, var(--text-muted) 80%, var(--card));
+}
+.wf-flow-steps--compact .wf-flow-step.is-future .wf-flow-number {
+  color: color-mix(in srgb, var(--text-muted) 75%, var(--card));
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  border-color: var(--border);
+}
+.wf-flow-step.is-current {
+  z-index: 2;
+  transform: scale(1.045);
+  color: #fff;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  filter: drop-shadow(0 5px 10px color-mix(in srgb, var(--primary) 42%, transparent));
+}
+.wf-flow-steps--compact .wf-flow-step.is-current { --step-mix: 100%; color: #fff; }
+.wf-flow-step.is-current .wf-flow-number {
+  color: var(--primary-dark);
+  background: #fff;
+  border-color: #fff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .18);
+}
+/* Dark theme uses a light primary; switch the current stage to dark ink for contrast. */
+[data-theme="dark"] .wf-flow-step.is-current,
+[data-theme="dark"] .wf-flow-steps--compact .wf-flow-step.is-current { color: #0f172a; }
+[data-theme="dark"] .wf-flow-step.is-current .wf-flow-number { color: #e0efff; background: #0f172a; border-color: #0f172a; box-shadow: none; }
+.wf-progress.is-stopped .wf-flow-steps--compact .wf-flow-step { opacity: .6; }
+
+.wf-flow-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+.wf-flow-notes p { display: flex; align-items: start; gap: 10px; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: .88rem; line-height: 1.8; }
+.wf-note-icon { flex: 0 0 22px; width: 22px; height: 22px; border: 1px solid var(--primary); border-radius: 50%; color: var(--primary); display: grid; place-items: center; font: 700 .8rem/1 sans-serif; margin-top: 2px; }
+.wf-decision-reason { margin: 14px 0; padding: 12px 14px; background: var(--bg); border: 1px solid var(--border); border-inline-start: 3px solid var(--primary); border-radius: 8px; }
+.wf-decision-reason strong { color: var(--text); font-size: .88rem; }
+.wf-decision-reason p { margin: 5px 0 0; color: var(--text); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Mobile: stack the stages vertically so all five stay visible inside narrow screens. */
+@media (max-width: 760px) {
+  .wf-flow-steps,
+  .wf-flow-steps--compact {
+    flex-direction: column;
+    gap: 6px;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  .wf-flow-step,
+  .wf-flow-steps--compact .wf-flow-step {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    justify-content: flex-start;
+    text-align: start;
+    clip-path: none;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--card));
+  }
+  .wf-flow-steps--compact .wf-flow-step { min-height: 38px; gap: 8px; }
+  .wf-flow-step.has-items { border-color: color-mix(in srgb, var(--primary) 36%, var(--card)); }
+  .wf-flow-step.is-current,
+  .wf-flow-steps--compact .wf-flow-step.is-current {
+    transform: none;
+    filter: none;
+    border-color: var(--primary);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 30%, transparent);
+  }
+  .wf-flow-count { margin-inline-start: auto; }
+}
+@media (max-width: 520px) {
+  .wf-intro { padding: 16px; }
+  .wf-flow-head { align-items: start; }
+  .wf-flow-notes { grid-template-columns: 1fr; }
+  .wf-flow-caption { display: none; }
+  .wf-progress { padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wf-flow-step { transition: none; }
+}
