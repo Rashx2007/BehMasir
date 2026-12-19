@@ -1498,6 +1498,7 @@ function switchTab(name) {
     showToast("error", "به این بخش دسترسی ندارید.");
     return;
   }
+  window.GuideTour?.stop();
   closeModal();
   currentTab = name;
   document
@@ -3027,6 +3028,17 @@ function showSectionGuide(tab = currentTab) {
   const info = sectionGuideInfo(tab);
   if (!info) return;
   window.Pickers?.closeAll();
+  const workflowState = typeof workflowData !== "undefined" ? workflowData : null;
+  if (
+    window.GuideTour?.startSection(tab, {
+      user: currentUser,
+      can: canAccess,
+      workflowEnabled:
+        typeof serverWorkflowEnabled !== "undefined" && !!serverWorkflowEnabled,
+      workflow: workflowState,
+    })
+  )
+    return;
   document.getElementById("guideRoot").dataset.guideTab = tab;
   document.getElementById("guideRoot").innerHTML =
     `<div class="guide-overlay"><section class="guide-dialog" role="dialog" aria-modal="true" aria-labelledby="guideTitle"><button type="button" class="modal-close guide-close" aria-label="بستن راهنما" onclick="requestCloseGuide()">×</button><span class="eyebrow">راهنمای ${esc(currentUser.roleTitle || ROLE_LABELS[currentUser.role] || "کاربر")}</span><h2 id="guideTitle">${esc(info[0])}</h2><p>${esc(info[1])}</p><label class="checkbox-row"><input id="guideDontShow" type="checkbox">این راهنما دوباره نمایش داده نشود</label><div class="guide-foot"><button class="btn-primary" onclick="finishGuide('${tab}')">متوجه شدم</button></div></section></div>`;

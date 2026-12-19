@@ -12,7 +12,8 @@
     <link rel="stylesheet" href="style.css?v=14050808-selects-06C5" />
     <link rel="stylesheet" href="dashboard-soft.css?v=pilot-07B1" />
     <link rel="stylesheet" href="header-nav.css?v=pilot-07F" />
-    <link rel="stylesheet" href="workflow-view.css?v=pilot-08" />
+    <link rel="stylesheet" href="workflow-view.css?v=pilot-10-theme-tonal" />
+    <link rel="stylesheet" href="guide-tour.css?v=pilot-11-tour" />
   </head>
   <body data-auth="locked">
     <main id="loginView" class="login-layout">
@@ -229,6 +230,15 @@
           ></span>
           <span id="currentUserLabel">ورود به سامانه</span>
         </div>
+        <button
+          class="shell-action"
+          id="helpButton"
+          data-tour="help"
+          title="راهنمای این بخش"
+          onclick="showSectionGuide()"
+        >
+          راهنما
+        </button>
         <button
           class="shell-action"
           title="تنظیمات و راهنما"
@@ -501,7 +511,8 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <div id="toastRoot"></div>
     <script src="pickers.js?v=14050723-mysql"></script>
-    <script src="app.js?v=14050808-selects-06C5"></script>
-    <script src="workflow.js?v=pilot-08-flow-reason"></script>
+    <script src="app.js?v=pilot-11-tour"></script>
+    <script src="workflow.js?v=pilot-11-tour"></script>
+    <script src="guide-tour.js?v=pilot-11-tour"></script>
   </body>
 </html>
