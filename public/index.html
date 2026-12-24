@@ -9,11 +9,11 @@
       rel="stylesheet"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     />
-    <link rel="stylesheet" href="style.css?v=14050808-selects-06C5" />
+    <link rel="stylesheet" href="style.css?v=pilot-14-guide-once" />
     <link rel="stylesheet" href="dashboard-soft.css?v=pilot-07B1" />
     <link rel="stylesheet" href="header-nav.css?v=pilot-07F" />
-    <link rel="stylesheet" href="workflow-view.css?v=pilot-12-lifecycle-tour" />
-    <link rel="stylesheet" href="guide-tour.css?v=pilot-12-lifecycle-tour" />
+    <link rel="stylesheet" href="workflow-view.css?v=pilot-14-guide-once" />
+    <link rel="stylesheet" href="guide-tour.css?v=pilot-14-guide-once" />
   </head>
   <body data-auth="locked">
     <main id="loginView" class="login-layout">
@@ -55,6 +55,7 @@
             ورود به سامانه
           </button>
         </form>
+        <p class="login-help">رمز عبور را فراموش کرده‌اید؟ از مدیر سیستم بخواهید آن را در بخش «کاربران» تغییر دهد. اگر خودتان مدیر سیستم هستید، از مسئول سرور بخواهید رمز را با ابزار بازیابی رمز در پروندهٔ <bdi dir="ltr">backend/reset-user-password.mjs</bdi> بازنشانی کند.</p>
         <div class="login-theme">
           <label for="loginTheme">ظاهر</label
           ><select id="loginTheme" onchange="setTheme(this.value)">
@@ -231,12 +232,13 @@
           <span id="currentUserLabel">ورود به سامانه</span>
         </div>
         <button
-          class="shell-action"
+          class="shell-action help-button"
           id="helpButton"
           data-tour="help"
-          title="راهنمای این بخش"
+          title="راهنمای این بخش — اگر چیزی را فراموش کردید اینجا را بزنید"
           onclick="showSectionGuide()"
         >
+          <span class="help-indicator" aria-hidden="true">؟</span>
           راهنما
         </button>
         <button
@@ -511,8 +513,8 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <div id="toastRoot"></div>
     <script src="pickers.js?v=14050723-mysql"></script>
-    <script src="app.js?v=pilot-12-lifecycle-tour"></script>
-    <script src="workflow.js?v=pilot-13-settings-tour"></script>
-    <script src="guide-tour.js?v=pilot-13-settings-tour"></script>
+    <script src="app.js?v=pilot-14-guide-once"></script>
+    <script src="workflow.js?v=pilot-14-guide-once"></script>
+    <script src="guide-tour.js?v=pilot-14-guide-once"></script>
   </body>
 </html>
