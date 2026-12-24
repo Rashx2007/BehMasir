@@ -940,13 +940,33 @@ async function deleteSample(id) {
 async function deliverSample(id) {
   const r = samples.find((x) => x.id === id);
   if (!r) return;
-  await serverWrite("requests/" + id + "/deliver", "POST", {
-    version: r.version,
-  });
+  const route = r.origin && r.destination ? `مأموریت «${r.origin} ← ${r.destination}»` : "مأموریت";
+  await serverWrite(
+    "requests/" + id + "/deliver",
+    "POST",
+    { version: r.version },
+    false,
+    undefined,
+    `${route} انجام شد و در سوابق ثبت شد.`,
+  );
 }
 
 function addSample() {
   if (!requireAccess("requests.create")) return;
+  if (
+    typeof serverWorkflowVersion !== "undefined" &&
+    serverWorkflowVersion === 1 &&
+    !(typeof serverWorkflowEnabled !== "undefined" && serverWorkflowEnabled)
+  ) {
+    const isAdmin = currentUser?.role === "admin";
+    showToast(
+      "info",
+      isAdmin
+        ? "ثبت درخواست فعلاً ممکن نیست؛ گردش تأیید هنوز فعال نشده است. در بخش «گردش درخواست» ابتدا «تعریف مجوز / تأییدکننده» را کامل کنید؛ با تکمیل مجوزها گردش خودکار فعال می‌شود."
+        : "ثبت درخواست فعلاً ممکن نیست؛ گردش تأیید هنوز فعال نشده است. لطفاً به مدیر سیستم اطلاع دهید تا گردش درخواست را فعال کند.",
+    );
+    return;
+  }
   const origin = document.getElementById("origin").value;
   const destination = document.getElementById("destination").value;
   const carId = parseInt(document.getElementById("carSelect").value);
@@ -2265,7 +2285,7 @@ function showToast(type, text) {
   root.append(toast);
   while (root.children.length > 4) root.firstElementChild.remove();
   let timer,
-    remaining = kind === "error" ? 7000 : 6000,
+    remaining = kind === "error" ? 7000 : String(text).length > 110 ? 9000 : 6000,
     started;
   const dismiss = () => {
     clearTimeout(timer);
@@ -2470,6 +2490,7 @@ const PASSWORD_ITERATIONS = 120000;
 let currentTab = "dashboard";
 let missionFilter = "current";
 const shownGuides = new Set();
+const GUIDE_VERSION = 2;
 
 function canAccess(permission) {
   if (!currentUser || !currentUser.active || sessionExpiresAt <= Date.now())
@@ -2622,6 +2643,9 @@ function userPreferences(user) {
       theme: null,
       dismissedGuides: [],
       hideModalCloseHelp: false,
+      guideVersion: 0,
+      guideSeen: [],
+      adminReminderVersion: 0,
     };
   return user.preferences;
 }
@@ -2672,9 +2696,17 @@ function enterLocalApp() {
       localStorage.getItem(THEME_KEY) ||
       "system",
   );
-  currentTab = allowedTabs()[0];
+  const tabs = allowedTabs();
+  currentTab =
+    typeof serverWorkflowEnabled !== "undefined" &&
+    serverWorkflowEnabled &&
+    tabs.includes("workflow") &&
+    ["requester", "unit_manager"].includes(currentUser.role)
+      ? "workflow"
+      : tabs[0];
   render();
   switchTab(currentTab);
+  maybeRemindAdminSetup();
 }
 async function logoutLocal(message = "از حساب خارج شدید.") {
   try {
@@ -2797,6 +2829,7 @@ function renderUnitsPanel() {
     return;
   }
   el.innerHTML = `<div class="section-heading"><div><span class="eyebrow">ساختار سازمانی</span><h2>واحدهای درخواست‌کننده</h2><p>واحدها می‌توانند مستقل یا زیرمجموعهٔ واحد دیگر باشند. مشاهدهٔ واحدی فقط برای حساب‌های دارای انتساب صریح فعال می‌شود؛ مدیریت درخت مجوز جداگانه دارد.</p></div></div>
+  ${currentUser?.role === "admin" ? '<div class="admin-reminder" role="note"><strong>مدیر سیستم:</strong> برای اختصاص نقش و مجوز به کاربران، ابتدا نقش هر کاربر را در بخش «کاربران» تعیین کنید؛ سپس مجوزهای گردش درخواست (ثبت، تأیید واحد، تأیید ناوگان و تخصیص) را در بخش «گردش درخواست» ← دکمهٔ «تعریف مجوز / تأییدکننده» تعریف کنید.</div>' : ""}
   <div class="management-card"><form class="unit-create-form" onsubmit="event.preventDefault();addUnit()">
   <div class="form-group"><label for="newUnitName">نام واحد جدید</label><input id="newUnitName" type="text" maxlength="100" required></div>
   <div class="form-group"><label for="newUnitParent">واحد بالادست</label><select id="newUnitParent">${unitParentOptions()}</select></div>
@@ -2858,6 +2891,7 @@ function renderUsersPanel() {
     return;
   }
   el.innerHTML = `<div class="section-heading"><div><span class="eyebrow">مدیریت دسترسی کاربران</span><h2>کاربران سامانه</h2><p>نقش و تخصیص خودرو، بخش‌های قابل استفاده را مشخص می‌کند.</p></div><button class="btn-primary" onclick="openUserForm(null)">افزودن کاربر</button></div>
+  ${currentUser?.role === "admin" ? '<div class="admin-reminder" role="note"><strong>مدیر سیستم:</strong> برای اختصاص نقش و مجوز به کاربران، نقش هر کاربر را از همین بخش (دکمهٔ «ویرایش و تغییر رمز») تعیین کنید؛ مجوزهای گردش درخواست و تعیین تأییدکننده در بخش «گردش درخواست» ← دکمهٔ «تعریف مجوز / تأییدکننده» انجام می‌شود.</div>' : ""}
   <div class="management-card user-grid">${appUsers.map((u) => `<article class="account-card"><div class="account-title"><h3>${esc(userDisplayName(u))}</h3><span class="badge ${u.active ? "badge-green" : "badge-red"}">${u.active ? "فعال" : "غیرفعال"}</span></div><p dir="ltr" class="username">${esc(u.username)}</p><p>${esc(u.roleTitle || ROLE_LABELS[u.role] || "نقش نامعتبر")}</p>${u.role === "requester" ? `<p>واحد: ${esc(u.unit || "—")}</p>` : ""}${u.role === "driver" ? `<p>خودرو: ${esc((u.vehicleIds || []).map((id) => vehicles.find((v) => v.id === id)?.name || "حذف‌شده").join("، ") || "بدون تخصیص")}</p>` : ""}<button class="quiet-button" ${!Object.hasOwn(ROLE_LABELS, u.role) ? 'disabled title="مدیریت این نقش در فرم قدیمی پشتیبانی نمی‌شود"' : ""} onclick="openUserForm(${u.id})">ویرایش و تغییر رمز</button></article>`).join("")}</div>`;
 }
 function openUserForm(id) {
@@ -2881,14 +2915,15 @@ function openUserForm(id) {
   <form onsubmit="event.preventDefault();saveUserForm(${id || "null"})"><div class="modal-body form-grid">
   <div class="form-group"><label for="uf_name">نام کامل</label><input id="uf_name" type="text" maxlength="80" value="${esc(userDisplayName(u))}" required></div>
   <div class="form-group"><label for="uf_username">نام کاربری لاتین</label><input id="uf_username" type="text" dir="ltr" autocomplete="off" maxlength="32" value="${esc(u.username)}" required></div>
-  <div class="form-group"><label for="uf_role">نقش</label><select id="uf_role" onchange="toggleUserFields()">${Object.entries(
+  <div class="form-group"><label for="uf_role">نقش</label><select id="uf_role" data-editing="${id || ""}" onchange="toggleUserFields()">${Object.entries(
     ROLE_LABELS,
   )
-    .map(
-      ([value, label]) =>
-        `<option value="${value}" ${u.role === value ? "selected" : ""}>${label}</option>`,
-    )
-    .join("")}</select></div>
+    .map(([value, label]) => {
+      const occupied = appUsers.some((x) => x.active && x.role === value && x.id !== id);
+      const disable = value === "dispatcher" && occupied;
+      return `<option value="${value}" ${u.role === value ? "selected" : ""} ${disable ? "disabled" : ""}>${label}${value === "admin" && occupied ? " (جایگزینی مدیر فعلی)" : ""}</option>`;
+    })
+    .join("")}</select><small id="uf_adminReplace" hidden style="display:block;font-size:12.5px;line-height:1.7;color:var(--primary-dark);background:var(--surface-soft,#f5faf9);border:1px solid var(--border,#d6e4e1);border-radius:8px;padding:6px 9px"></small><small id="uf_roleHelp" style="font-size:13px;line-height:1.6;color:var(--text-muted)">فقط یک مدیر سیستم فعال و یک مسئول ناوگان فعال می‌تواند وجود داشته باشد. انتخاب «مدیر سیستم» برای کاربر دیگر، مدیر فعال فعلی را غیرفعال و جایگزین می‌کند. برای «مسئول ناوگان»، ابتدا کاربر فعال آن نقش را غیرفعال کنید.</small></div>
   <div class="form-group"><label for="uf_password">${id ? "رمز جدید؛ خالی یعنی بدون تغییر" : "رمز عبور؛ حداقل ۸ نویسه، شامل حرف بزرگ و کوچک انگلیسی، رقم و علامت خاص"}</label><input id="uf_password" type="password" oninput="this.setCustomValidity('')" autocomplete="new-password" minlength="8" maxlength="128" ${id ? "" : "required"}></div>
   <div class="form-group full" id="uf_unitWrap"><label for="uf_unit">واحد درخواست‌کننده</label><select id="uf_unit">${requesterUnits.map((unit) => `<option value="${esc(unit)}" ${u.unit === unit ? "selected" : ""}>${esc(unit)}</option>`).join("")}</select></div>
   <fieldset class="form-group full" id="uf_vehicleWrap"><legend>خودروهای تخصیص‌یافته به راننده</legend><div class="assignment-grid">${vehicles.map((v) => `<label><input type="checkbox" name="uf_vehicle" value="${v.id}" ${u.vehicleIds?.includes(v.id) ? "checked" : ""}>${esc(v.name)}</label>`).join("")}</div></fieldset>
@@ -2897,9 +2932,18 @@ function openUserForm(id) {
   toggleUserFields();
 }
 function toggleUserFields() {
-  const role = document.getElementById("uf_role").value;
+  const select = document.getElementById("uf_role"), role = select.value;
   document.getElementById("uf_unitWrap").hidden = !["requester", "unit_manager"].includes(role);
   document.getElementById("uf_vehicleWrap").hidden = role !== "driver";
+  const note = document.getElementById("uf_adminReplace");
+  if (note) {
+    const id = select.dataset.editing ? Number(select.dataset.editing) : null;
+    const holder = appUsers.find((x) => x.active && x.role === "admin" && x.id !== id);
+    note.hidden = !(role === "admin" && holder);
+    note.textContent = holder
+      ? `با ذخیره، مدیر سیستم فعال فعلی (${userDisplayName(holder)}) غیرفعال می‌شود و این حساب جایگزین او می‌شود. اگر مدیر فعلی خودتان هستید، پس از ذخیره از حساب خارج می‌شوید.`
+      : "";
+  }
 }
 function validatePasswordField(id, optional = false) {
   const field = document.getElementById(id), value = field.value;
@@ -2929,6 +2973,22 @@ async function saveUserForm(id) {
         : [],
   };
   if (id) b.version = appUsers.find((x) => x.id === id)?.version;
+  const replaceSelf = role === "admin" && b.active && appUsers.some((x) => x.active && x.role === "admin" && x.id !== id && x.id === currentUser?.id);
+  if (replaceSelf) {
+    if (serverBusy) return showToast("warning", "عملیات قبلی هنوز در حال انجام است.");
+    serverBusy = true;
+    try {
+      await apiRequest("users" + (id ? "/" + id : ""), id ? "PUT" : "POST", b);
+      closeModal();
+      lockServerView();
+      showToast("success", "مدیر سیستم جایگزین ذخیره شد. لطفاً با حساب مدیر جدید وارد شوید.");
+    } catch (e) {
+      showToast("error", e.message);
+    } finally {
+      serverBusy = false;
+    }
+    return;
+  }
   await serverWrite(
     "users" + (id ? "/" + id : ""),
     id ? "PUT" : "POST",
@@ -3004,6 +3064,42 @@ function refreshGuides() {
     banner.innerHTML = `<div><strong>${esc(info[0])}</strong><p>${esc(info[1])}</p></div><div class="guide-actions"><button onclick="showSectionGuide('${tab}')">راهنمای بخش</button><button onclick="dismissGuide('${tab}')">عدم نمایش</button></div>`;
     document.getElementById(`tab-${tab}`).prepend(banner);
   });
+  renderAdminSetupBanner();
+}
+function renderAdminSetupBanner() {
+  document.querySelectorAll(".admin-setup-banner").forEach((node) => node.remove());
+  if (
+    !currentUser ||
+    currentUser.role !== "admin" ||
+    (typeof serverWorkflowEnabled !== "undefined" && serverWorkflowEnabled)
+  )
+    return;
+  const target = document.getElementById("tab-dashboard");
+  if (!target) return;
+  const banner = document.createElement("aside");
+  banner.className = "guide-banner admin-setup-banner";
+  banner.innerHTML = `<div><strong>یادآوری مدیر سیستم — پیش از شروع درخواست‌ها</strong><p>گردش درخواست هنوز فعال نشده است. به بخش «گردش درخواست» بروید و دکمهٔ «تعریف مجوز / تأییدکننده» را کامل کنید؛ با تکمیل مجوزهای ثبت، تأیید واحد، تأیید ناوگان و تخصیص، گردش خودکار فعال می‌شود. برای تغییر دستی بخش‌ها، پنجرهٔ «فعال‌سازی و بخش‌های ناوگان» در همان بخش است.</p></div><div class="guide-actions"><button onclick="switchTab('workflow')">رفتن به گردش درخواست</button></div>`;
+  target.prepend(banner);
+}
+function maybeRemindAdminSetup() {
+  if (!currentUser || currentUser.role !== "admin") return;
+  if (typeof serverWorkflowEnabled !== "undefined" && serverWorkflowEnabled) return;
+  const pref = userPreferences(currentUser);
+  if (pref.adminReminderVersion === GUIDE_VERSION) return;
+  pref.adminReminderVersion = GUIDE_VERSION;
+  saveState();
+  setTimeout(() => {
+    if (
+      currentUser?.role === "admin" &&
+      !(typeof serverWorkflowEnabled !== "undefined" && serverWorkflowEnabled) &&
+      !window.GuideTour?.active() &&
+      !document.querySelector(".modal-overlay")
+    )
+      showToast(
+        "info",
+        "مدیر سیستم: گردش درخواست هنوز فعال نشده است. در بخش «گردش درخواست» ابتدا «تعریف مجوز / تأییدکننده» را کامل کنید؛ با تکمیل مجوزها گردش خودکار فعال می‌شود.",
+      );
+  }, 1800);
 }
 function dismissGuide(tab) {
   if (!currentUser || !allowedTabs().includes(tab)) return;
@@ -3018,15 +3114,20 @@ function dismissGuide(tab) {
   );
 }
 function maybeShowGuide(tab) {
-  if (!guideDismissed(tab) && !shownGuides.has(tab)) {
-    shownGuides.add(tab);
-    showSectionGuide(tab);
+  if (!currentUser || guideDismissed(tab)) return;
+  const pref = userPreferences(currentUser);
+  if (pref.guideVersion !== GUIDE_VERSION) {
+    pref.guideVersion = GUIDE_VERSION;
+    pref.guideSeen = [];
   }
+  if ((pref.guideSeen || []).includes(tab) || shownGuides.has(tab)) return;
+  pref.guideSeen = [...new Set([...(pref.guideSeen || []), tab])];
+  shownGuides.add(tab);
+  saveState();
+  showSectionGuide(tab);
 }
 function showSectionGuide(tab = currentTab) {
   if (!currentUser || !allowedTabs().includes(tab)) return;
-  const info = sectionGuideInfo(tab);
-  if (!info) return;
   window.Pickers?.closeAll();
   const workflowState = typeof workflowData !== "undefined" ? workflowData : null;
   if (
@@ -3039,6 +3140,8 @@ function showSectionGuide(tab = currentTab) {
     })
   )
     return;
+  const info = sectionGuideInfo(tab);
+  if (!info) return;
   document.getElementById("guideRoot").dataset.guideTab = tab;
   document.getElementById("guideRoot").innerHTML =
     `<div class="guide-overlay"><section class="guide-dialog" role="dialog" aria-modal="true" aria-labelledby="guideTitle"><button type="button" class="modal-close guide-close" aria-label="بستن راهنما" onclick="requestCloseGuide()">×</button><span class="eyebrow">راهنمای ${esc(currentUser.roleTitle || ROLE_LABELS[currentUser.role] || "کاربر")}</span><h2 id="guideTitle">${esc(info[0])}</h2><p>${esc(info[1])}</p><label class="checkbox-row"><input id="guideDontShow" type="checkbox">این راهنما دوباره نمایش داده نشود</label><div class="guide-foot"><button class="btn-primary" onclick="finishGuide('${tab}')">متوجه شدم</button></div></section></div>`;
@@ -3058,8 +3161,13 @@ function closeGuide() {
 }
 function resetGuides() {
   if (!currentUser) return;
-  userPreferences(currentUser).dismissedGuides = [];
-  userPreferences(currentUser).hideModalCloseHelp = false;
+  Object.assign(userPreferences(currentUser), {
+    dismissedGuides: [],
+    hideModalCloseHelp: false,
+    guideVersion: 0,
+    guideSeen: [],
+    adminReminderVersion: 0,
+  });
   shownGuides.clear();
   saveState();
   refreshGuides();
@@ -3184,9 +3292,15 @@ function setMissionFilter(value) {
 async function startMission(id) {
   const r = samples.find((x) => x.id === id);
   if (!r) return;
-  await serverWrite("requests/" + id + "/start", "POST", {
-    version: r.version,
-  });
+  const route = r.origin && r.destination ? `«${r.origin} ← ${r.destination}»` : "";
+  await serverWrite(
+    "requests/" + id + "/start",
+    "POST",
+    { version: r.version },
+    false,
+    undefined,
+    `مأموریت ${route} شروع شد. پس از رسیدن، دکمهٔ «پایان مأموریت» را بزنید.`,
+  );
 }
 function renderMissions() {
   const el = document.getElementById("missionsPanel");
@@ -3863,7 +3977,7 @@ async function refreshServerState() {
   serverHistoryCursor = d.historyCursor;
   return true;
 }
-async function serverWrite(path, method, data, close = false, operationKey) {
+async function serverWrite(path, method, data, close = false, operationKey, successMessage = "اطلاعات روی سرور ثبت شد.") {
   if (serverBusy) {
     showToast("warning", "عملیات قبلی هنوز در حال انجام است.");
     return null;
@@ -3876,7 +3990,7 @@ async function serverWrite(path, method, data, close = false, operationKey) {
     if (close) closeModal();
     await refreshServerState();
     render();
-    showToast("success", "اطلاعات روی سرور ثبت شد.");
+    showToast("success", successMessage);
     return result;
   } catch (e) {
     if (e.status === 401) lockServerView();

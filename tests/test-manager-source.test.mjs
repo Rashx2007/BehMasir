@@ -49,7 +49,7 @@ test("environment preflight checks branch, exact runtime, fresh matching backup 
 test("historical runtime fingerprints detect updated files and preserve untouched baselines", async () => {
   const plan = JSON.parse(await read("backend/test-manager-runtime.json"));
   assert.equal(Object.keys(plan).length, 11);
-  const changed = new Set(["backend/core.mjs", "public/app.js", "public/index.html"]);
+  const changed = new Set(["backend/core.mjs", "backend/domain.mjs", "public/app.js", "public/index.html", "public/style.css"]);
   for (const [file, sha] of Object.entries(plan)) {
     const text = await read(file);
     const lf = text.replace(/\r\n/g, "\n");

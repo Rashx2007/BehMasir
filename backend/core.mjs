@@ -100,8 +100,28 @@ export async function verifyPassword(password, record) {
   });
   return expected.length === b.length && timingSafeEqual(expected, b);
 }
+const GUIDE_TABS = [
+  "dashboard",
+  "vehicles",
+  "requests",
+  "centers",
+  "history",
+  "units",
+  "users",
+  "missions",
+  "workflow",
+];
+const guideNumber = (v) =>
+  Number.isInteger(v) && v >= 0 && v <= 100000 ? v : 0;
 export function preferences(p) {
-  const out = { theme: null, dismissedGuides: [], hideModalCloseHelp: false };
+  const out = {
+    theme: null,
+    dismissedGuides: [],
+    hideModalCloseHelp: false,
+    guideVersion: 0,
+    guideSeen: [],
+    adminReminderVersion: 0,
+  };
   if (p?.theme !== null && p?.theme !== undefined)
     out.theme = choice(p.theme, ["system", "light", "dark", "colorful"]);
   if (p?.dismissedGuides) {
@@ -110,20 +130,18 @@ export function preferences(p) {
     out.dismissedGuides = [
       ...new Set(
         p.dismissedGuides.map((x) =>
-          choice(x, [
-            "dashboard",
-            "vehicles",
-            "requests",
-            "centers",
-            "history",
-            "units",
-            "users",
-            "missions",
-          ]),
+          choice(x, ["dashboard", "vehicles", "requests", "centers", "history", "units", "users", "missions"]),
         ),
       ),
     ];
   }
   out.hideModalCloseHelp = !!p?.hideModalCloseHelp;
+  out.guideVersion = guideNumber(p?.guideVersion);
+  if (p?.guideSeen !== undefined) {
+    if (!Array.isArray(p.guideSeen) || p.guideSeen.length > GUIDE_TABS.length)
+      fail(422, "تنظیمات نامعتبر است.");
+    out.guideSeen = [...new Set(p.guideSeen.map((x) => choice(x, GUIDE_TABS)))];
+  }
+  out.adminReminderVersion = guideNumber(p?.adminReminderVersion);
   return out;
 }

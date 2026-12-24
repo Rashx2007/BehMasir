@@ -720,6 +720,23 @@ export async function mutate(u, method, path, b, key, clientIp = null) {
         ).length === 0
       )
         fail(409, "آخرین مدیر فعال باید حفظ شود.");
+      let replacedAdminIds = [];
+      if (active && ["admin", "dispatcher"].includes(role)) {
+        const other = await rows(
+          db,
+          "SELECT id FROM users WHERE active=1 AND role_code=? AND id<>? ORDER BY id",
+          [role, prev?.id || 0],
+        );
+        if (other.length) {
+          if (role === "dispatcher")
+            fail(
+              409,
+              "فقط یک مسئول ناوگان فعال می‌تواند وجود داشته باشد؛ ابتدا مسئول ناوگان فعال فعلی را غیرفعال کنید.",
+            );
+          // تعیین مدیر جدید به‌صورت اتمی جایگزین مدیر فعال فعلی می‌شود تا تحویل نقش مدیر ممکن باشد.
+          replacedAdminIds = other.map((x) => x.id);
+        }
+      }
       if (prev?.role_code === "unit_manager" && role !== "unit_manager")
         fail(
           409,
@@ -785,6 +802,20 @@ export async function mutate(u, method, path, b, key, clientIp = null) {
           [name, username, role, unitId, active ? 1 : 0, ph],
         );
         userId = r.insertId;
+      }
+      if (replacedAdminIds.length) {
+        await rows(
+          db,
+          `UPDATE users SET active=0,version=version+1,auth_version=auth_version+1 WHERE id IN (${replacedAdminIds.map(() => "?").join(",")})`,
+          replacedAdminIds,
+        );
+        for (const oldId of replacedAdminIds)
+          await endUserSessions(db, {
+            userId: oldId,
+            actorId: u.id,
+            ip: clientIp,
+            reason: "admin_replaced",
+          });
       }
       if (prev)
         await endUserSessions(db, {

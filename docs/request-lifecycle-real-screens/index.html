@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مسیر یک درخواست — تصاویر واقعی سامانه</title>
+<style>
+@font-face { font-family: Vazirmatn; src: url(fonts/Vazirmatn-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Vazirmatn; src: url(fonts/Vazirmatn-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+:root {
+  --primary: #0f766e; --primary-dark: #115e59; --text: #173a35; --muted: #486760;
+  --border: #d6e4e1; --bg: #eef7f5; --card: #ffffff; --soft: #f5faf9;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: Vazirmatn, Tahoma, sans-serif; color: var(--text);
+  background: #0c2523; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; min-height: 100vh; padding: 16px 16px 88px; gap: 12px; direction: rtl;
+}
+.stage { width: min(100%, calc((100vh - 190px) * 1.6 + 0px), 1440px); }
+.slide { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.shot {
+  display: block; width: 100%; height: auto; border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, #1c3d39);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .38); background: #fff;
+}
+.caption {
+  display: flex; align-items: center; gap: 14px; background: var(--card);
+  border: 1px solid var(--border); border-inline-start: 4px solid var(--primary);
+  border-radius: 14px; padding: 10px 16px; min-height: 64px;
+}
+.cap-step {
+  flex: 0 0 auto; font-size: 11px; font-weight: 700; color: var(--primary-dark);
+  background: #e4f3f0; border-radius: 999px; padding: 4px 11px; white-space: nowrap;
+}
+.caption strong { display: block; font-size: 14px; line-height: 1.65; }
+.caption p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.7; }
+.controls {
+  position: fixed; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center;
+  align-items: center; gap: 10px; padding: 0 16px; z-index: 10;
+}
+.controls button {
+  font-family: inherit; font-size: 13px; font-weight: 600; color: #fff;
+  background: rgba(15, 118, 110, .9); border: 1px solid rgba(255, 255, 255, .25);
+  border-radius: 10px; padding: 8px 16px; cursor: pointer;
+}
+.controls button:hover { background: #0f766e; }
+.controls button:focus-visible { outline: 3px solid rgba(255, 255, 255, .7); outline-offset: 2px; }
+.controls .counter { color: #d9f2ee; font-size: 13px; min-width: 88px; text-align: center; }
+.controls .auto-on { background: #115e59; border-color: #9fe3d9; }
+body.plain { background: var(--bg); padding: 0; justify-content: flex-start; }
+body.plain .controls { display: none; }
+body.plain .stage { width: 1440px; max-width: none; }
+body.plain .shot { border-radius: 0; border: 0; box-shadow: none; }
+body.plain .caption { display: none; }
+@media (max-width: 640px) {
+  body { padding: 10px 10px 84px; }
+  .caption { flex-direction: column; align-items: flex-start; gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="stage">
+  <figure class="slide" aria-live="polite">
+    <img id="shot" class="shot" alt="" />
+    <figcaption class="caption">
+      <span id="capStep" class="cap-step"></span>
+      <div>
+        <strong id="capTitle"></strong>
+        <p id="capText"></p>
+      </div>
+    </figcaption>
+  </figure>
+</main>
+<nav class="controls" aria-label="کنترل اسلایدها">
+  <button id="prev" type="button">قبلی</button>
+  <span id="counter" class="counter"></span>
+  <button id="next" type="button">بعدی</button>
+  <button id="auto" type="button">پخش خودکار</button>
+</nav>
+<script>
+const slides = [
+  { step: "گام ۱ — راهنما", title: "راهنمای مسیر درخواست، خودکار در اولین ورود", text: "پس از ساخت کاربر یا به‌روزرسانی، راهنمای مسیر درخواست یک‌بار برای هر کاربر باز می‌شود. برای دیدن دوباره، دکمهٔ «راهنما» در بالای صفحه را بزنید." },
+  { step: "گام ۲ — شروع", title: "بخش گردش درخواست", text: "دکمهٔ «ثبت درخواست جدید» را بزنید. نوار پنج‌مرحله‌ای بالای صفحه، جای فعلی پرونده را نشان می‌دهد." },
+  { step: "گام ۳ — ثبت", title: "پر کردن فرم درخواست", text: "واحد، بهره‌بردار، مبدأ، مقصد، تاریخ، ساعت و شرح نیاز را وارد کنید. خودرو و راننده بعد از تأییدها تعیین می‌شوند." },
+  { step: "گام ۴ — پس از ثبت", title: "پیام مرحلهٔ بعد", text: "بعد از ثبت، پیام نشان می‌دهد پرونده در انتظار تأیید واحد است و برای پیگیری باید به تأییدکنندهٔ واحد مراجعه کنید." },
+  { step: "گام ۵ — تأیید واحد", title: "تأییدکنندهٔ واحد", text: "مدیر واحد پرونده را در فهرست می‌بیند و با دکمهٔ «تأیید واحد» آن را تأیید می‌کند. اگر ایرادی باشد، می‌تواند برای اصلاح برگرداند." },
+  { step: "گام ۶ — پس از تأیید واحد", title: "راهنمای پیگیری", text: "تأیید واحد ثبت شد. پیام مرحلهٔ بعد می‌گوید با تأییدکنندهٔ ناوگان پیگیری کنید." },
+  { step: "گام ۷ — تأیید ناوگان", title: "تأییدکنندهٔ ناوگان", text: "مسئول ناوگان مسیر تخصیص (دولتی یا پیمان‌کار) را انتخاب و پرونده را تأیید می‌کند." },
+  { step: "گام ۸ — مسیر تخصیص", title: "انتخاب مسیر تخصیص", text: "برای خودروهای دولتی گزینهٔ «دولتی» و برای خودروهای قراردادی گزینهٔ «پیمان‌کار» را انتخاب کنید." },
+  { step: "گام ۹ — تخصیص", title: "انتخاب خودرو و راننده", text: "خودروی آماده و رانندهٔ فعالِ مرتبط با همان خودرو را انتخاب کنید. ظرفیت و تداخل مأموریت هنگام ثبت بررسی می‌شود." },
+  { step: "گام ۱۰ — پس از تخصیص", title: "پیگیری با راننده", text: "خودرو و راننده تخصیص یافت. مرحلهٔ بعد، شروع مأموریت توسط راننده است." },
+  { step: "گام ۱۱ — راننده", title: "شروع مأموریت", text: "رانندهٔ تخصیص‌یافته مأموریت را در بخش «درخواست‌های من» می‌بیند و دکمهٔ «شروع مأموریت» را می‌زند." },
+  { step: "گام ۱۲ — در حال اجرا", title: "در مسیر", text: "پس از شروع، وضعیت پرونده «در حال اجرا» می‌شود و پیام راهنما می‌گوید پس از رسیدن، «پایان مأموریت» را بزنید." },
+  { step: "گام ۱۳ — پایان مأموریت", title: "انجام شد", text: "با ثبت پایان مأموریت، وضعیت پرونده «انجام‌شده» می‌شود و پیام راهنما ثبت در سوابق را اعلام می‌کند." },
+  { step: "گام ۱۴ — پایان", title: "پروندهٔ انجام‌شده", text: "ثبت‌کننده وضعیت نهایی و مرحلهٔ طی‌شده را در کارت پرونده می‌بیند. پروندهٔ بسته‌شده دیگر تأیید جدید ندارد." },
+  { step: "مدیر سیستم", title: "تنظیمات بخش‌ها", text: "غیرفعال‌کردن بخش دارای مأموریت ناتمام یا درخواست منتظر تخصیص ممکن نیست؛ فعال‌سازی دستی مجوز «تنظیم بخش‌های ناوگان» یا نقش مدیر سیستم و دلیل روشن می‌خواهد و فعال‌سازی خودکار اولیه پس از تکمیل مجوزها انجام می‌شود." },
+  { step: "مدیر سیستم", title: "یادآوری محل تعیین نقش و مجوز", text: "در بخش کاربران، یادآوری پررنگ محل تعیین نقش و مجوز دیده می‌شود. نقش از همین بخش و مجوزهای گردش از بخش «گردش درخواست» تعیین می‌شود." },
+  { step: "مدیر سیستم", title: "یک مدیر و یک مسئول ناوگان فعال", text: "برای مدیر سیستم و مسئول ناوگان فقط یک حساب فعال پذیرفته می‌شود؛ گزینهٔ «مسئول ناوگان» اشغال‌شده غیرفعال است. انتخاب «مدیر سیستم» برای کاربر دیگر، مدیر فعال فعلی را غیرفعال و جایگزین می‌کند." },
+];
+const FA = ["۰","۱","۲","۳","۴","۵","۶","۷","۸","۹"];
+const faNum = (n) => String(n).replace(/\d/g, (d) => FA[Number(d)]);
+const params = new URLSearchParams(location.search);
+const renderOnly = params.has("render") || params.get("plain") === "1";
+if (renderOnly) document.body.classList.add("plain");
+const total = slides.length;
+let index = Math.max(0, Math.min(total - 1, (Number(params.get("render") || params.get("slide") || 1)) - 1));
+const $ = (id) => document.getElementById(id);
+let timer = null;
+function show(i) {
+  index = (i + total) % total;
+  const s = slides[index];
+  const src = `slides/slide-${String(index + 1).padStart(2, "0")}.png`;
+  $("shot").src = src;
+  $("shot").alt = s.title;
+  $("capStep").textContent = s.step;
+  $("capTitle").textContent = s.title;
+  $("capText").textContent = s.text;
+  $("counter").textContent = `${faNum(index + 1)} از ${faNum(total)}`;
+  document.title = `${s.title} — مسیر یک درخواست`;
+}
+function stopAuto() {
+  if (timer) { clearInterval(timer); timer = null; $("auto").textContent = "پخش خودکار"; $("auto").classList.remove("auto-on"); }
+}
+function toggleAuto() {
+  if (timer) return stopAuto();
+  $("auto").textContent = "توقف پخش";
+  $("auto").classList.add("auto-on");
+  timer = setInterval(() => show(index + 1), 6000);
+}
+$("prev").addEventListener("click", () => { stopAuto(); show(index - 1); });
+$("next").addEventListener("click", () => { stopAuto(); show(index + 1); });
+$("auto").addEventListener("click", toggleAuto);
+document.addEventListener("keydown", (e) => {
+  if (["ArrowLeft", "PageDown", " "].includes(e.key)) { e.preventDefault(); stopAuto(); show(index + 1); }
+  else if (["ArrowRight", "PageUp"].includes(e.key)) { e.preventDefault(); stopAuto(); show(index - 1); }
+  else if (e.key === "Escape") stopAuto();
+});
+show(index);
+</script>
+</body>
+</html>

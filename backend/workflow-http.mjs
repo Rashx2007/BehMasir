@@ -94,6 +94,27 @@ export async function saveWorkflowSettings(db,s,b){
  await setHistoryActor(db,user.id);await q(db,'UPDATE workflow_settings SET enabled=?,org_enabled=?,contractor_enabled=? WHERE id=1',[+next.enabled,+next.org,+next.contractor]);
  await summary(db,user,'workflow.settings_changed','workflow_settings',1,{reason,before:settingsDTO(settings),after:next});return {ok:true};
 }
+async function activeGrantExists(db,capability){
+ const [found]=await q(db,'SELECT g.id FROM workflow_grants g JOIN users u ON u.id=g.user_id JOIN units un ON un.id=g.unit_id WHERE g.active=1 AND u.active=1 AND un.deleted_at IS NULL AND g.capability=? LIMIT 1',[capability]);
+ return !!found;
+}
+// Initial activation is automatic once the required grants exist: role titles alone still
+// never create grants, and manual section changes keep the permission/reason rules.
+async function maybeAutoEnableWorkflow(db,user){
+ const [s]=await q(db,'SELECT * FROM workflow_settings WHERE id=1 FOR UPDATE');
+ if(!s||Number(s.enabled)===1)return false;
+ for(const cap of ['workflow.create','workflow.unit_approve','workflow.fleet_approve']){
+  if(!(await activeGrantExists(db,cap)))return false;
+ }
+ const org=await activeGrantExists(db,'workflow.dispatch.org');
+ const contractor=await activeGrantExists(db,'workflow.dispatch.contractor');
+ if(!org&&!contractor)return false;
+ const before=settingsDTO(s),after={enabled:true,org,contractor};
+ await setHistoryActor(db,user.id);
+ await q(db,'UPDATE workflow_settings SET enabled=1,org_enabled=?,contractor_enabled=? WHERE id=1',[+org,+contractor]);
+ await summary(db,user,'workflow.settings_changed','workflow_settings',1,{reason:'فعال‌سازی خودکار پس از تکمیل مجوزهای لازم',before,after,auto:true});
+ return true;
+}
 export function grantDescription(value) {
  if(value===undefined||value===null)return '';
  if(typeof value!=='string'||[...value.trim()].length>500)fail(422,'توضیحات حداکثر ۵۰۰ نویسه باشد.');
@@ -118,7 +139,9 @@ export async function saveWorkflowGrant(db,s,b,grantId=null){
  let id=grantId;
  if(old)await q(db,'UPDATE workflow_grants SET include_descendants=?,relationship=?,active=? WHERE id=?',[+include,b.relationship,+active,integer(id)]);
  else{id=(await q(db,'INSERT INTO workflow_grants(user_id,unit_id,capability,include_descendants,relationship,active) VALUES (?,?,?,?,?,?)',[target,unit,cap,+include,b.relationship,+active])).insertId;}
- await summary(db,user,'workflow.grant_changed','workflow_grants',id,{reason,targetUserId:target,unitId:unit,capability:cap,active,includeDescendants:include,relationship:b.relationship});return {ok:true,id};
+ await summary(db,user,'workflow.grant_changed','workflow_grants',id,{reason,targetUserId:target,unitId:unit,capability:cap,active,includeDescendants:include,relationship:b.relationship});
+ if(active)await maybeAutoEnableWorkflow(db,user);
+ return {ok:true,id};
 }
 export async function workflowMutation(db,s,path,b,key){
  if(path==='workflow/settings')return saveWorkflowSettings(db,s,b);
