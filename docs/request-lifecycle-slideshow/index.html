@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مسیر یک درخواست — صفحات کاربران (نمایشی)</title>
+<style>
+@font-face { font-family: Vazirmatn; src: url(fonts/Vazirmatn-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Vazirmatn; src: url(fonts/Vazirmatn-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+:root {
+  --primary: #0f766e; --primary-dark: #115e59; --text: #173a35; --muted: #486760;
+  --border: #d6e4e1; --bg: #eef7f5; --card: #ffffff; --soft: #f5faf9;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font-family: Vazirmatn, Tahoma, sans-serif; color: var(--text); background: #0c2523; overflow: hidden; }
+body.plain { background: #eef7f5; overflow: hidden; }
+.stage { position: fixed; inset: 0; display: grid; place-items: center; }
+.slide {
+  width: 1280px; height: 720px; background: var(--bg); direction: rtl; overflow: hidden;
+  transform-origin: center center; position: relative; flex: none; display: flex; flex-direction: column;
+}
+body.plain .stage { display: block; }
+body.plain .slide { transform: none !important; }
+.slide-inner { flex: 1; min-height: 0; padding: 22px 34px 10px; display: flex; flex-direction: column; gap: 12px; }
+
+.app-header { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 10px 18px; min-height: 62px; }
+.brand { display: flex; gap: 10px; align-items: center; }
+.logo { width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 19px; }
+.brand strong { font-size: 14.5px; display: block; line-height: 1.5; }
+.brand small { font-size: 11px; color: var(--muted); }
+.user-chip { display: flex; align-items: center; gap: 8px; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: #e0f1ee; color: var(--primary-dark); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.user-chip strong { font-size: 12.5px; display: block; line-height: 1.5; }
+.user-chip small { font-size: 10.5px; color: var(--muted); }
+.exit { font-size: 10.5px; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; margin-inline-start: 6px; }
+
+.screen { flex: 1; min-height: 0; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 15px 22px 16px; display: flex; flex-direction: column; gap: 11px; overflow: hidden; }
+.panel-head { display: flex; justify-content: space-between; align-items: end; }
+.eyebrow { font-size: 11.5px; color: var(--primary); font-weight: 700; }
+.panel-head h2 { margin: 2px 0 0; font-size: 20px; }
+.pill-soft { font-size: 10.5px; color: var(--muted); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+
+.ribbon { display: flex; align-items: stretch; gap: 6px; list-style: none; margin: 0; padding: 0; direction: rtl; }
+.ribbon .step {
+  flex: 1 1 0; min-height: 54px; padding: 8px 20px 8px 14px; display: flex; align-items: center; justify-content: center; gap: 7px;
+  font-weight: 700; font-size: 13px; line-height: 1.5; text-align: center;
+  clip-path: polygon(0 50%, 14px 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 14px 100%);
+  background: color-mix(in srgb, var(--primary) 8%, #fff); color: color-mix(in srgb, var(--primary) 58%, var(--text));
+}
+.ribbon .num { flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; background: rgba(255, 255, 255, .78); border: 1px solid color-mix(in srgb, var(--primary) 28%, #fff); color: var(--primary); }
+.ribbon .step.done { background: color-mix(in srgb, var(--primary) 15%, #fff); }
+.ribbon .step.current { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; box-shadow: 0 4px 12px rgba(15, 118, 110, .25); }
+.ribbon .step.current .num { background: #fff; border-color: #fff; color: var(--primary-dark); }
+.ribbon .step.future { background: #f3f9f8; color: #9aafac; }
+.ribbon .step.future .num { color: #9aafac; border-color: #e3eeec; }
+.ribbon.overview .step.has-items { background: color-mix(in srgb, var(--primary) 23%, #fff); color: var(--primary-dark); }
+.ribbon .count { flex: 0 0 auto; min-width: 19px; height: 19px; border-radius: 999px; display: inline-grid; place-items: center; padding: 0 5px; font-size: 9.5px; font-weight: 700; background: #fff; border: 1px solid color-mix(in srgb, var(--primary) 36%, #fff); color: var(--primary-dark); }
+.ribbon.compact .step { min-height: 32px; font-size: 10.5px; padding: 3px 13px 3px 9px; gap: 5px; clip-path: polygon(0 50%, 9px 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 9px 100%); }
+.ribbon.compact .num { flex-basis: 18px; width: 18px; height: 18px; font-size: 9px; }
+.ribbon.stopped .step { opacity: .55; }
+
+.req-card { border: 1px solid var(--border); border-radius: 14px; padding: 13px 16px; background: var(--card); display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+.req-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1; min-height: 0; }
+.req-grid .req-card { flex: none; height: 100%; }
+.req-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.req-head h3 { margin: 0; font-size: 15.5px; }
+.badge-soft { font-size: 10px; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.route { margin: 0; font-size: 12.5px; line-height: 1.75; }
+.route span { color: var(--muted); font-size: 11.5px; }
+.meta { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+.needs { margin: 0; font-size: 12px; line-height: 1.8; background: #f7fbfa; border: 1px solid #e4efed; border-radius: 9px; padding: 6px 10px; }
+.progress { border: 1px solid var(--border); border-radius: 11px; background: var(--soft); padding: 7px 10px 8px; }
+.progress.stopped { border-style: dashed; }
+.progress-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 10.5px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+.chip { font-size: 10px; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+.chip.wait { color: var(--primary-dark); background: #e2f2ef; border-color: #c5e4df; }
+.chip.warn { color: #8a5a08; background: #fbf3df; border-color: #f0dfb4; }
+.chip.danger { color: #9b1c1c; background: #fbe9e9; border-color: #f2caca; }
+.chip.done { color: #146c43; background: #e6f5ec; border-color: #c5e7d2; }
+.chip.muted { color: #5b6b6a; background: #eef2f1; border-color: #dbe4e2; }
+.chip.move { color: var(--primary-dark); background: #e2f2ef; border-color: #c5e4df; }
+.reason { border: 1px solid var(--border); border-inline-start: 3px solid var(--primary); border-radius: 9px; background: #f8fbfa; padding: 6px 10px; font-size: 11px; line-height: 1.7; }
+.reason strong { display: block; margin-bottom: 1px; }
+.reason p { margin: 0; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
+.btn-quiet { font-size: 11px; font-weight: 600; border: 1px solid var(--border); border-radius: 9px; padding: 6px 13px; background: var(--card); color: var(--text); white-space: nowrap; }
+.btn-quiet.primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-color: transparent; color: #fff; }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.form-grid label { font-size: 10.5px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+.form-grid label.wide { grid-column: 1 / -1; }
+.input { font-size: 12px; color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 6px 10px; background: #f9fcfb; line-height: 1.6; }
+.input.area { min-height: 42px; }
+.note { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.8; }
+.inline-form { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 11px; color: var(--muted); background: var(--soft); border: 1px dashed color-mix(in srgb, var(--primary) 35%, #fff); border-radius: 10px; padding: 6px 10px; }
+.inline-form b { color: var(--text); font-weight: 700; }
+
+.caption { flex: none; display: flex; align-items: center; gap: 14px; background: var(--card); border: 1px solid var(--border); border-inline-start: 4px solid var(--primary); border-radius: 14px; padding: 8px 16px; min-height: 68px; margin: 0 34px 18px; }
+.cap-step { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: var(--primary-dark); background: #e4f3f0; border-radius: 999px; padding: 4px 11px; white-space: nowrap; }
+.caption strong { display: block; font-size: 14px; line-height: 1.65; }
+.caption p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+
+.cover { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 0 12px; }
+.cover-top { display: flex; align-items: center; gap: 12px; }
+.cover h1 { margin: 0; font-size: 36px; line-height: 1.4; }
+.cover .sub { margin: 0; font-size: 15px; color: var(--muted); line-height: 1.9; }
+.cover-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 4px; }
+.cover-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px 15px; }
+.cover-card strong { display: block; font-size: 13.5px; margin-bottom: 4px; color: var(--primary-dark); }
+.cover-card span { font-size: 11.5px; color: var(--muted); line-height: 1.8; }
+.cover-note { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+.controls {
+  position: fixed; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; align-items: center; gap: 10px;
+  padding: 0 16px; z-index: 10; direction: rtl;
+}
+.controls button {
+  font-family: inherit; font-size: 12.5px; font-weight: 600; color: #fff; background: rgba(15, 118, 110, .88);
+  border: 1px solid rgba(255, 255, 255, .25); border-radius: 10px; padding: 7px 15px; cursor: pointer;
+}
+.controls button:hover { background: #0f766e; }
+.controls button:disabled { opacity: .45; cursor: default; }
+.counter { color: #d9efec; font-size: 12px; min-width: 74px; text-align: center; }
+.dots { display: flex; gap: 5px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .32); border: 0; padding: 0; cursor: pointer; }
+.dot.active { background: #fff; }
+body.plain .controls { display: none; }
+</style>
+</head>
+<body>
+<div class="stage"><section class="slide" id="slide" aria-live="polite"></section></div>
+<div class="controls" id="controls">
+  <button type="button" id="prev">قبلی</button>
+  <button type="button" id="next">بعدی</button>
+  <span class="counter" id="counter"></span>
+  <div class="dots" id="dots"></div>
+  <button type="button" id="auto">پخش خودکار</button>
+</div>
+<script>
+const FA = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
+const F = (n) => String(n).replace(/\d/g, (d) => FA[Number(d)]);
+const STAGES = ["ثبت", "تأیید واحد", "تأیید ناوگان", "تخصیص", "اجرا و پایان مأموریت"];
+
+function ribbon(current, opts = {}) {
+  const items = STAGES.map((label, i) => {
+    const st = opts.stopped || i > current ? "future" : i < current ? "done" : "current";
+    return `<li class="step ${st}"><span class="num">${F(i + 1)}</span><span class="lbl">${label}</span></li>`;
+  }).join("");
+  return `<ol class="ribbon${opts.compact ? " compact" : ""}${opts.stopped ? " stopped" : ""}">${items}</ol>`;
+}
+
+function overviewRibbon(active) {
+  const items = STAGES.map((label, i) =>
+    `<li class="step${i === active ? " has-items" : ""}"><span class="num">${F(i + 1)}</span><span class="lbl">${label}</span>${i === active ? '<span class="count">۱</span>' : ""}</li>`
+  ).join("");
+  return `<ol class="ribbon overview" aria-label="مراحل گردش درخواست">${items}</ol>`;
+}
+
+function frame(user, role, inner, opts = {}) {
+  return `<div class="slide-inner">
+    <header class="app-header">
+      <div class="brand"><span class="logo">ب</span><div><strong>سامانه مدیریت ناوگان خودروها</strong><small>بهمسیر · داده‌های نمایشی</small></div></div>
+      <div class="user-chip"><span class="avatar">${user.charAt(0)}</span><div><strong>${user}</strong><small>${role}</small></div><span class="exit">خروج</span></div>
+    </header>
+    <main class="screen">
+      <div class="panel-head">
+        <div><span class="eyebrow">${opts.eyebrow || "از ثبت تا پایان مأموریت"}</span><h2>${opts.title || "گردش درخواست و تأییدها"}</h2></div>
+        <span class="pill-soft">${opts.note || "مسیر رسیدگی"}</span>
+      </div>
+      ${inner}
+    </main>
+  </div>`;
+}
+
+function requestCard(o) {
+  return `<article class="req-card">
+    <div class="req-head"><h3>پروندهٔ ${F(o.id || 101)} — ${o.stateLabel}</h3><span class="badge-soft">نسخهٔ اطلاعات ${F(o.contentVersion || 1)}</span></div>
+    <p class="route"><strong>${o.origin} ← ${o.destination}</strong><br><span>${o.unit} · ${o.date} · <span dir="ltr">${o.time}</span></span></p>
+    ${o.people ? `<p class="meta">ثبت‌کننده: ${o.creator} · بهره‌بردار: ${o.beneficiary}</p>` : ""}
+    ${o.needs ? `<p class="needs">${o.needs}</p>` : ""}
+    ${o.reason ? `<div class="reason"><strong>${o.reasonTitle || "دلیل بازگرداندن برای اصلاح"}</strong><p>${o.reason}</p></div>` : ""}
+    ${o.progress ? `<div class="progress${o.stopped ? " stopped" : ""}">
+      <div class="progress-head"><span>${o.progressCaption}</span><span class="chip ${o.tone || "wait"}">${o.chip || o.stateLabel}</span></div>
+      ${ribbon(o.stage, { compact: true, stopped: o.stopped })}
+    </div>` : ""}
+    ${o.mission ? `<p class="meta">شمارهٔ مأموریت: <strong>${F(o.mission)}</strong> · ${o.missionStatus}</p>` : ""}
+    ${o.formHint ? `<div class="inline-form">${o.formHint}</div>` : ""}
+    ${o.actions && o.actions.length ? `<div class="actions">${o.actions.map((a) => `<span class="btn-quiet${a.primary ? " primary" : ""}">${a.label || a}</span>`).join("")}</div>` : ""}
+  </article>`;
+}
+
+const base = {
+  origin: "ساختمان مرکزی", destination: "ساختمان ستادی", unit: "ادارهٔ خدمات پشتیبانی",
+  date: "۱۴۰۵/۱۰/۰۵", time: "۰۹:۳۰",
+  needs: "جابه‌جایی دو نفر برای جلسهٔ هماهنگی سالانه",
+  creator: "سارا محمدی", beneficiary: "مهدی رضایی",
+};
+
+const slides = [
+  {
+    caption: { label: "ارائهٔ نمایشی", title: "مسیر یک درخواست از ثبت تا پایان", text: "صفحه‌های کاربران فرضی از ثبت‌کننده تا راننده، همراه با سه حالت پایانی. همهٔ نام‌ها و داده‌ها نمایشی هستند." },
+    render() {
+      return `<div class="slide-inner">
+        <header class="app-header">
+          <div class="brand"><span class="logo">ب</span><div><strong>سامانه مدیریت ناوگان خودروها</strong><small>بهمسیر · داده‌های نمایشی</small></div></div>
+          <div class="user-chip"><div><strong>پروندهٔ نمایشی ۱۰۱</strong><small>از ثبت تا انجام مأموریت</small></div></div>
+        </header>
+        <main class="screen">
+          <div class="cover">
+            <div class="cover-top"><div><span class="eyebrow">راهنمای تصویری گردش درخواست</span><h1>مسیر یک درخواست از ثبت تا پایان</h1><p class="sub">در این نمایش، درخواست از ثبت‌کننده شروع می‌شود و در هر مرحله صفحهٔ کاربر همان مرحله را می‌بینیم.</p></div></div>
+            ${overviewRibbon(1)}
+            <div class="cover-grid">
+              <div class="cover-card"><strong>۱ — تأیید تا پایان</strong><span>تأیید واحد، تأیید ناوگان، تخصیص خودرو و راننده، اجرا و پایان مأموریت.</span></div>
+              <div class="cover-card"><strong>۲ — بازگشت برای اصلاح</strong><span>تأییدکننده دلیل را می‌نویسد؛ ثبت‌کننده اصلاح می‌کند و پرونده از تأیید واحد دوباره شروع می‌شود.</span></div>
+              <div class="cover-card"><strong>۳ — رد یا لغو</strong><span>پرونده بسته می‌شود و مسیر ادامه پیدا نمی‌کند.</span></div>
+            </div>
+            <p class="cover-note">این صفحه‌ها نمایشی هستند و از روی رابط واقعی سامانه ساخته شده‌اند؛ هیچ دادهٔ واقعی کاربران در آن‌ها نیست.</p>
+          </div>
+        </main>
+      </div>`;
+    },
+  },
+  {
+    caption: { label: "صفحهٔ ۲", title: "گام ۱ — ثبت درخواست توسط سارا محمدی", text: "ثبت‌کننده واحد، بهره‌بردار، مبدأ، مقصد، تاریخ، ساعت و شرح نیاز را وارد می‌کند. خودرو و راننده در این مرحله انتخاب نمی‌شوند." },
+    render() {
+      return frame("سارا محمدی", "ثبت‌کننده", `
+        <article class="req-card">
+          <div class="req-head"><h3>ثبت درخواست جدید</h3><span class="badge-soft">فرم جدید</span></div>
+          <p class="note">خودرو و راننده پس از تأییدها تعیین می‌شوند. تغییر اطلاعات اصلی، تأییدهای قبلی را از اعتبار خارج می‌کند.</p>
+          <div class="form-grid">
+            <label>واحد<span class="input">ادارهٔ خدمات پشتیبانی</span></label>
+            <label>درخواست برای چه کسی است؟<span class="input">مهدی رضایی (کارشناس مالی)</span></label>
+            <label>مبدأ<span class="input">ساختمان مرکزی</span></label>
+            <label>مقصد<span class="input">ساختمان ستادی</span></label>
+            <label>تاریخ (شمسی)<span class="input">۱۴۰۵/۱۰/۰۵</span></label>
+            <label>ساعت<span class="input">۰۹:۳۰</span></label>
+            <label class="wide">شرح نیاز جابه‌جایی<span class="input area">جابه‌جایی دو نفر برای جلسهٔ هماهنگی سالانه</span></label>
+          </div>
+          <div class="actions"><span class="btn-quiet">انصراف</span><span class="btn-quiet primary">ثبت و ارسال برای تأیید</span></div>
+        </article>`, { note: "فرم ثبت" });
+    },
+  },
+  {
+    caption: { label: "صفحهٔ ۳", title: "درخواست ثبت شد — در انتظار تأیید واحد", text: "پرونده ساخته می‌شود و مرحلهٔ ۲ (تأیید واحد) به‌عنوان مرحلهٔ فعلی برجسته می‌شود. ثبت‌کننده تا پیش از پایان می‌تواند پرونده را اصلاح یا لغو کند." },
+    render() {
+      return frame("سارا محمدی", "ثبت‌کننده", `
+        ${overviewRibbon(1)}
+        ${requestCard({ ...base, stateLabel: "در انتظار تأیید واحد", progress: true, progressCaption: "مرحلهٔ فعلی: تأیید واحد", chip: "در انتظار تأیید واحد", tone: "wait", stage: 1, actions: ["اصلاح و ارسال از ابتدا", "لغو درخواست"] })}
+        `);
+    },
+  },
+  {
+    caption: { label: "صفحهٔ ۴", title: "تأییدکنندهٔ واحد پرونده را می‌بیند", text: "نگار کریمی می‌تواند پرونده را تأیید کند، برای اصلاح برگرداند یا رد نهایی کند. خودش نباید ثبت‌کننده یا بهره‌بردار باشد." },
+    render() {
+      return frame("نگار کریمی", "تأییدکنندهٔ واحد", `
+        ${overviewRibbon(1)}
+        ${requestCard({ ...base, stateLabel: "در انتظار تأیید واحد", progress: true, progressCaption: "مرحلهٔ فعلی: تأیید واحد", chip: "در انتظار تأیید واحد", tone: "wait", stage: 1, actions: [{ label: "تأیید واحد", primary: true }, "بازگرداندن برای اصلاح", "رد نهایی"] })}
+        `);
+    },
+  },
+  {
+    caption: { label: "صفحهٔ ۵", title: "تأیید ناوگان و انتخاب مسیر تخصیص", text: "پس از تأیید واحد، رضا فراهانی مسیر «دولتی» یا «پیمان‌کار» را انتخاب و پرونده را تأیید می‌کند. او هم می‌تواند پرونده را برگرداند یا رد کند." },
+    render() {
+      return frame("رضا فراهانی", "تأییدکنندهٔ ناوگان", `
+        ${overviewRibbon(2)}
+        ${requestCard({ ...base, stateLabel: "در انتظار تأیید ناوگان", progress: true, progressCaption: "مرحلهٔ فعلی: تأیید ناوگان", chip: "در انتظار تأیید ناوگان", tone: "wait", stage: 2, formHint: "مسیر تخصیص: <b>دولتی</b> (بخش‌های فعال: دولتی و پیمان‌کار)", actions: [{ label: "تأیید ناوگان", primary: true }, "بازگرداندن برای اصلاح", "رد نهایی"] })}
+        `);
+    },
+  },
+  {
+    caption: { label: "صفحهٔ ۶", title: "تخصیص خودرو و راننده", text: "امیر نادری خودروی فعال بخش دولتی و رانندهٔ فعال همان خودرو را انتخاب می‌کند. سامانه ظرفیت، شیفت و نبود مأموریت متعارض را بررسی می‌کند." },
+    render() {
+      return frame("امیر نادری", "تخصیص‌دهندهٔ بخش دولتی", `
+        ${overviewRibbon(3)}
+        ${requestCard({ ...base, stateLabel: "در انتظار تخصیص", progress: true, progressCaption: "مرحلهٔ فعلی: تخصیص", chip: "در انتظار تخصیص", tone: "wait", stage: 3, formHint: "خودرو: <b>سواری اداری — ۲۴ الف ۸۱۲</b> · راننده: <b>حسن مرادی</b>", actions: [{ label: "تخصیص خودرو و راننده", primary: true }, "بازگرداندن به مدیر ناوگان"] })}
+        `);
+    },
+  },
+  {
+    caption: { label: "صفحهٔ ۷", title: "تخصیص انجام شد — پرونده وارد مرحلهٔ اجرا شد", text: "شمارهٔ مأموریت ۵۰۱ ساخته می‌شود و وضعیت «زمان‌بندی‌شده» است. اکنون راننده مأموریت را در صفحهٔ خود می‌بیند." },
+    render() {
+      return frame("سارا محمدی", "ثبت‌کننده", `
+        ${overviewRibbon(4)}
+        ${requestCard({ ...base, stateLabel: "تخصیص انجام شده", progress: true, progressCaption: "مرحلهٔ فعلی: اجرا و پایان مأموریت (زمان‌بندی‌شده)", chip: "زمان‌بندی‌شده", tone: "move", stage: 4, mission: 501, missionStatus: "در انتظار اجرا", actions: [] })}
+        `);
+    },
+  },
+  {
+    caption: { label: "صفحهٔ ۸", title: "راننده مأموریت را می‌بیند", text: "حسن مرادی در بخش «درخواست‌های من» خودرو و مأموریت زمان‌بندی‌شده را می‌بیند و آمادهٔ شروع است." },
+    render() {
+      return frame("حسن مرادی", "راننده", `
+        <article class="req-card">
+          <div class="req-head"><h3>مأموریت پروندهٔ ۱۰۱ — زمان‌بندی‌شده</h3><span class="chip move">زمان‌بندی‌شده</span></div>
+          <p class="route"><strong>ساختمان مرکزی ← ساختمان ستادی</strong><br><span>سواری اداری — ۲۴ الف ۸۱۲ · ۱۴۰۵/۱۰/۰۵ · <span dir="ltr">۰۹:۳۰</span></span></p>
+          <p class="meta">بهره‌بردار: مهدی رضایی · ثبت‌کننده: سارا محمدی</p>
+          <p class="needs">جابه‌جایی دو نفر برای جلسهٔ هماهنگی سالانه</p>
+          <p class="meta">شمارهٔ مأموریت: <strong>۵۰۱</strong> · ظرفیت: ۲ نفر</p>
+          <div class="actions"><span class="btn-quiet primary">شروع مأموریت</span></div>
+        </article>`, { eyebrow: "مأموریت‌های من", title: "درخواست‌های من", note: "خودرو و پلاک تخصیص‌یافته" });
+    },
+  },
+  {
+    caption: { label: "صفحهٔ ۹", title: "مأموریت در حال اجرا است", text: "راننده «شروع مأموریت» را می‌زند و ساعت واقعی شروع ثبت می‌شود. پس از رسیدن، «پایان مأموریت» را می‌زند." },
+    render() {
+      return frame("حسن مرادی", "راننده", `
+        <article class="req-card">
+          <div class="req-head"><h3>مأموریت پروندهٔ ۱۰۱ — در حال اجرا</h3><span class="chip move">در حال اجرا</span></div>
+          <p class="route"><strong>ساختمان مرکزی ← ساختمان ستادی</strong><br><span>سواری اداری — ۲۴ الف ۸۱۲ · ۱۴۰۵/۱۰/۰۵ · <span dir="ltr">۰۹:۳۰</span></span></p>
+          <p class="meta">بهره‌بردار: مهدی رضایی · ثبت‌کننده: سارا محمدی</p>
+          <p class="needs">جابه‌جایی دو نفر برای جلسهٔ هماهنگی سالانه</p>
+          <p class="meta">شمارهٔ مأموریت: <strong>۵۰۱</strong> · شروع: <span dir="ltr">۰۹:۳۴</span></p>
+          <div class="actions"><span class="btn-quiet primary">پایان مأموریت</span></div>
+        </article>`, { eyebrow: "مأموریت‌های من", title: "درخواست‌های من", note: "در حال اجرا" });
+    },
+  },
+  {
+    caption: { label: "صفحهٔ ۱۰", title: "پایان مأموریت — وضعیت «انجام‌شده»", text: "پرونده در همهٔ حساب‌های مجاز با وضعیت «انجام‌شده» دیده می‌شود و مرحلهٔ ۵ با رنگ کامل برجسته می‌ماند. مأموریت کامل شد." },
+    render() {
+      return frame("سارا محمدی", "ثبت‌کننده", `
+        ${overviewRibbon(4)}
+        ${requestCard({ ...base, stateLabel: "تخصیص انجام شده", progress: true, progressCaption: "مرحلهٔ فعلی: اجرا و پایان مأموریت (انجام‌شده)", chip: "انجام‌شده", tone: "done", stage: 4, mission: 501, missionStatus: "انجام‌شده · پایان: ۱۰:۱۸", actions: [] })}
+        `);
+    },
+  },
+  {
+    caption: { label: "صفحهٔ ۱۱", title: "حالت ۲ — بازگشت برای اصلاح", text: "تأییدکننده با نوشتن دلیل، پرونده را برمی‌گرداند. مرحلهٔ فعلی دوباره «ثبت» می‌شود و ثبت‌کننده با «اصلاح و ارسال مجدد» آن را از تأیید واحد دوباره شروع می‌کند." },
+    render() {
+      return frame("سارا محمدی", "ثبت‌کننده", `
+        ${overviewRibbon(0)}
+        ${requestCard({ ...base, point: true, stateLabel: "بازگردانده‌شده برای اصلاح", reasonTitle: "دلیل بازگرداندن برای اصلاح", reason: "زمان درخواست را بنا به نظر تأییدکننده اصلاح کنید.", progress: true, progressCaption: "مرحلهٔ فعلی: ثبت", chip: "بازگردانده‌شده برای اصلاح", tone: "warn", stage: 0, actions: [{ label: "اصلاح و ارسال مجدد", primary: true }, "لغو درخواست"] })}
+        `);
+    },
+  },
+  {
+    caption: { label: "صفحهٔ ۱۲", title: "حالت ۳ — رد یا لغو کامل", text: "«رد نهایی» پرونده را می‌بندد و برای ادامه باید درخواست تازه ثبت شود. ثبت‌کننده هم می‌تواند با نوشتن دلیل، درخواست را لغو کند." },
+    render() {
+      return frame("سارا محمدی", "ثبت‌کننده", `
+        ${overviewRibbon(-1)}
+        <div class="req-grid">
+          ${requestCard({ ...base, id: 102, stateLabel: "رد نهایی", reasonTitle: "دلیل رد نهایی", reason: "سفر خارج از مأموریت سازمانی است.", progress: true, stopped: true, progressCaption: "مسیر متوقف شد — رد نهایی", chip: "رد نهایی", tone: "danger", stage: -1, actions: [] })}
+          ${requestCard({ ...base, id: 103, stateLabel: "لغوشده", reasonTitle: "دلیل لغو", reason: "درخواست تکراری بود.", progress: true, stopped: true, progressCaption: "مسیر متوقف شد — لغوشده", chip: "لغوشده", tone: "muted", stage: -1, actions: [] })}
+        </div>
+        `);
+    },
+  },
+];
+
+const params = new URLSearchParams(location.search);
+const renderMode = params.has("render");
+const slideEl = document.getElementById("slide");
+const controls = document.getElementById("controls");
+let index = 0;
+
+function render(i) {
+  index = Math.max(0, Math.min(slides.length - 1, i));
+  const s = slides[index];
+  slideEl.innerHTML = s.render() + `<footer class="caption">
+    <span class="cap-step">${s.caption.label}</span>
+    <div><strong>${s.caption.title}</strong><p>${s.caption.text}</p></div>
+  </footer>`;
+  if (!renderMode) {
+    document.getElementById("counter").textContent = `${F(index + 1)} از ${F(slides.length)}`;
+    document.getElementById("prev").disabled = index === 0;
+    document.getElementById("next").disabled = index === slides.length - 1;
+    document.querySelectorAll(".dot").forEach((d, k) => d.classList.toggle("active", k === index));
+  }
+}
+
+function fit() {
+  if (renderMode) return;
+  const s = Math.min((window.innerWidth - 20) / 1280, (window.innerHeight - 86) / 720);
+  slideEl.style.transform = `scale(${s.toFixed(4)})`;
+}
+
+const dotsEl = document.getElementById("dots");
+slides.forEach((_, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "dot";
+  b.title = `صفحهٔ ${F(i + 1)}`;
+  b.addEventListener("click", () => { stopAuto(); render(i); });
+  dotsEl.appendChild(b);
+});
+
+let autoTimer = null;
+function stopAuto() {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  document.getElementById("auto").textContent = "پخش خودکار";
+}
+function startAuto() {
+  autoTimer = setInterval(() => {
+    render(index >= slides.length - 1 ? 0 : index + 1);
+  }, 6500);
+  document.getElementById("auto").textContent = "توقف پخش";
+}
+document.getElementById("auto").addEventListener("click", () => (autoTimer ? stopAuto() : startAuto()));
+document.getElementById("prev").addEventListener("click", () => { stopAuto(); render(index - 1); });
+document.getElementById("next").addEventListener("click", () => { stopAuto(); render(index + 1); });
+document.addEventListener("keydown", (e) => {
+  if (renderMode) return;
+  if (e.key === "ArrowLeft" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); stopAuto(); render(index + 1); }
+  else if (e.key === "ArrowRight" || e.key === "PageUp") { e.preventDefault(); stopAuto(); render(index - 1); }
+});
+window.addEventListener("resize", fit);
+
+if (renderMode) {
+  document.body.classList.add("plain");
+  const n = Number(params.get("render"));
+  render(Number.isFinite(n) && n > 0 ? n - 1 : 0);
+} else {
+  render(0);
+  fit();
+}
+</script>
+</body>
+</html>
