@@ -159,6 +159,10 @@
 .wf-flow-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
 .wf-flow-notes p { display: flex; align-items: start; gap: 10px; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: .88rem; line-height: 1.8; }
 .wf-note-icon { flex: 0 0 22px; width: 22px; height: 22px; border: 1px solid var(--primary); border-radius: 50%; color: var(--primary); display: grid; place-items: center; font: 700 .8rem/1 sans-serif; margin-top: 2px; }
+.wf-outcomes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+.wf-outcome { padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--border)); border-radius: 10px; background: color-mix(in srgb, var(--primary) 5%, var(--card)); }
+.wf-outcome strong { display: block; margin-bottom: 4px; color: color-mix(in srgb, var(--primary-dark) 72%, var(--text)); font-size: .88rem; }
+.wf-outcome span { display: block; color: var(--text-muted); font-size: .8rem; line-height: 1.8; }
 .wf-decision-reason { margin: 14px 0; padding: 12px 14px; background: var(--bg); border: 1px solid var(--border); border-inline-start: 3px solid var(--primary); border-radius: 8px; }
 .wf-decision-reason strong { color: var(--text); font-size: .88rem; }
 .wf-decision-reason p { margin: 5px 0 0; color: var(--text); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -200,6 +204,7 @@
   .wf-intro { padding: 16px; }
   .wf-flow-head { align-items: start; }
   .wf-flow-notes { grid-template-columns: 1fr; }
+  .wf-outcomes { grid-template-columns: 1fr; }
   .wf-flow-caption { display: none; }
   .wf-progress { padding: 10px; }
 }
