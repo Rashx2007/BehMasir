@@ -46,8 +46,11 @@ CREATE TABLE workflow_requests (
  destination_id INT UNSIGNED NOT NULL,
  service_date DATE NOT NULL,
  service_time TIME NOT NULL,
- needs VARCHAR(500) NOT NULL,
- state VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+   needs VARCHAR(500) NOT NULL,
+  passenger_count SMALLINT UNSIGNED NULL,
+  package_type VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  package_count SMALLINT UNSIGNED NULL,
+  state VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
  content_version INT UNSIGNED NOT NULL DEFAULT 1,
  unit_approval JSON NULL,
  fleet_approval JSON NULL,
@@ -66,8 +69,10 @@ CREATE TABLE workflow_requests (
  KEY ix_wr_queue (unit_id,state,id),
  KEY ix_wr_creator (creator_id,id),
  KEY ix_wr_beneficiary (beneficiary_id,id),
- CONSTRAINT ck_wr_route CHECK(origin_id<>destination_id),
- CONSTRAINT ck_wr_state CHECK(state IN('awaiting_approver','awaiting_unit','awaiting_fleet','awaiting_dispatch','returned','rejected','cancelled','scheduled','enroute','delivered')),
+   CONSTRAINT ck_wr_route CHECK(origin_id<>destination_id),
+  CONSTRAINT ck_wr_passenger CHECK(passenger_count IS NULL OR (passenger_count BETWEEN 1 AND 200)),
+  CONSTRAINT ck_wr_package CHECK((package_count IS NULL AND package_type IS NULL) OR (package_count IS NOT NULL AND package_type IS NOT NULL AND package_count BETWEEN 1 AND 200 AND package_type IN('office','equipment','general','food','other'))),
+  CONSTRAINT ck_wr_state CHECK(state IN('awaiting_approver','awaiting_unit','awaiting_fleet','awaiting_dispatch','returned','rejected','cancelled','scheduled','enroute','delivered')),
  CONSTRAINT ck_wr_owner CHECK(ownership IS NULL OR ownership IN('org','contractor')),
  CONSTRAINT ck_wr_content_version CHECK(content_version>=1),
  CONSTRAINT ck_wr_operational CHECK ((state IN('scheduled','enroute','delivered') AND transport_request_id IS NOT NULL AND ownership IS NOT NULL AND unit_approval IS NOT NULL AND fleet_approval IS NOT NULL) OR (state NOT IN('scheduled','enroute','delivered') AND transport_request_id IS NULL))
@@ -157,7 +162,7 @@ END
 CREATE TRIGGER `bh5_wr_bu` BEFORE UPDATE ON `workflow_requests` FOR EACH ROW
 BEGIN
 IF NOT ((OLD.`id` <=> NEW.`id`) AND (OLD.`created_at` <=> NEW.`created_at`) AND (OLD.`creator_id` <=> NEW.`creator_id`)) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Workflow identity and creation time are immutable.'; END IF;
-IF (OLD.`beneficiary_id` <=> NEW.`beneficiary_id`) AND (OLD.`unit_id` <=> NEW.`unit_id`) AND (OLD.`origin_id` <=> NEW.`origin_id`) AND (OLD.`destination_id` <=> NEW.`destination_id`) AND (OLD.`service_date` <=> NEW.`service_date`) AND (OLD.`service_time` <=> NEW.`service_time`) AND (OLD.`needs` <=> NEW.`needs`) AND (OLD.`state` <=> NEW.`state`) AND (OLD.`content_version` <=> NEW.`content_version`) AND (OLD.`unit_approval` <=> NEW.`unit_approval`) AND (OLD.`fleet_approval` <=> NEW.`fleet_approval`) AND (OLD.`ownership` <=> NEW.`ownership`) AND (OLD.`transport_request_id` <=> NEW.`transport_request_id`) THEN SET NEW.version=OLD.version; SET NEW.edited_at=OLD.edited_at; ELSE SET NEW.version=OLD.version+1; SET NEW.edited_at=UTC_TIMESTAMP(3); END IF;
+IF (OLD.`beneficiary_id` <=> NEW.`beneficiary_id`) AND (OLD.`unit_id` <=> NEW.`unit_id`) AND (OLD.`origin_id` <=> NEW.`origin_id`) AND (OLD.`destination_id` <=> NEW.`destination_id`) AND (OLD.`service_date` <=> NEW.`service_date`) AND (OLD.`service_time` <=> NEW.`service_time`) AND (OLD.`needs` <=> NEW.`needs`) AND (OLD.`passenger_count` <=> NEW.`passenger_count`) AND (OLD.`package_type` <=> NEW.`package_type`) AND (OLD.`package_count` <=> NEW.`package_count`) AND (OLD.`state` <=> NEW.`state`) AND (OLD.`content_version` <=> NEW.`content_version`) AND (OLD.`unit_approval` <=> NEW.`unit_approval`) AND (OLD.`fleet_approval` <=> NEW.`fleet_approval`) AND (OLD.`ownership` <=> NEW.`ownership`) AND (OLD.`transport_request_id` <=> NEW.`transport_request_id`) THEN SET NEW.version=OLD.version; SET NEW.edited_at=OLD.edited_at; ELSE SET NEW.version=OLD.version+1; SET NEW.edited_at=UTC_TIMESTAMP(3); END IF;
 END
 
 
@@ -171,12 +176,12 @@ END
 -- @statement
 CREATE TRIGGER `bh5_wr_ai` AFTER INSERT ON `workflow_requests` FOR EACH ROW
 BEGIN
-INSERT INTO audit_log(actor_id,action,entity_type,entity_id,payload) VALUES (@behmasir_actor_id,'workflow.wr_create','workflow_requests',NEW.id,JSON_OBJECT('workflow_format',1,'record_version',NEW.version,'before',NULL,'after',JSON_OBJECT('id',NEW.`id`,'creator_id',NEW.`creator_id`,'beneficiary_id',NEW.`beneficiary_id`,'unit_id',NEW.`unit_id`,'origin_id',NEW.`origin_id`,'destination_id',NEW.`destination_id`,'service_date',NEW.`service_date`,'service_time',NEW.`service_time`,'needs',NEW.`needs`,'state',NEW.`state`,'content_version',NEW.`content_version`,'unit_approval',NEW.`unit_approval`,'fleet_approval',NEW.`fleet_approval`,'ownership',NEW.`ownership`,'transport_request_id',NEW.`transport_request_id`,'version',NEW.`version`,'created_at',NEW.`created_at`,'edited_at',NEW.`edited_at`),'change_id',@behmasir_change_id,'db_account',USER()));
+INSERT INTO audit_log(actor_id,action,entity_type,entity_id,payload) VALUES (@behmasir_actor_id,'workflow.wr_create','workflow_requests',NEW.id,JSON_OBJECT('workflow_format',1,'record_version',NEW.version,'before',NULL,'after',JSON_OBJECT('id',NEW.`id`,'creator_id',NEW.`creator_id`,'beneficiary_id',NEW.`beneficiary_id`,'unit_id',NEW.`unit_id`,'origin_id',NEW.`origin_id`,'destination_id',NEW.`destination_id`,'service_date',NEW.`service_date`,'service_time',NEW.`service_time`,'needs',NEW.`needs`,'passenger_count',NEW.`passenger_count`,'package_type',NEW.`package_type`,'package_count',NEW.`package_count`,'state',NEW.`state`,'content_version',NEW.`content_version`,'unit_approval',NEW.`unit_approval`,'fleet_approval',NEW.`fleet_approval`,'ownership',NEW.`ownership`,'transport_request_id',NEW.`transport_request_id`,'version',NEW.`version`,'created_at',NEW.`created_at`,'edited_at',NEW.`edited_at`),'change_id',@behmasir_change_id,'db_account',USER()));
 END
 
 
 -- @statement
 CREATE TRIGGER `bh5_wr_au` AFTER UPDATE ON `workflow_requests` FOR EACH ROW
 BEGIN
-IF NEW.version<>OLD.version THEN INSERT INTO audit_log(actor_id,action,entity_type,entity_id,payload) VALUES (@behmasir_actor_id,'workflow.wr_update','workflow_requests',NEW.id,JSON_OBJECT('workflow_format',1,'record_version',NEW.version,'before',JSON_OBJECT('id',OLD.`id`,'creator_id',OLD.`creator_id`,'beneficiary_id',OLD.`beneficiary_id`,'unit_id',OLD.`unit_id`,'origin_id',OLD.`origin_id`,'destination_id',OLD.`destination_id`,'service_date',OLD.`service_date`,'service_time',OLD.`service_time`,'needs',OLD.`needs`,'state',OLD.`state`,'content_version',OLD.`content_version`,'unit_approval',OLD.`unit_approval`,'fleet_approval',OLD.`fleet_approval`,'ownership',OLD.`ownership`,'transport_request_id',OLD.`transport_request_id`,'version',OLD.`version`,'created_at',OLD.`created_at`,'edited_at',OLD.`edited_at`),'after',JSON_OBJECT('id',NEW.`id`,'creator_id',NEW.`creator_id`,'beneficiary_id',NEW.`beneficiary_id`,'unit_id',NEW.`unit_id`,'origin_id',NEW.`origin_id`,'destination_id',NEW.`destination_id`,'service_date',NEW.`service_date`,'service_time',NEW.`service_time`,'needs',NEW.`needs`,'state',NEW.`state`,'content_version',NEW.`content_version`,'unit_approval',NEW.`unit_approval`,'fleet_approval',NEW.`fleet_approval`,'ownership',NEW.`ownership`,'transport_request_id',NEW.`transport_request_id`,'version',NEW.`version`,'created_at',NEW.`created_at`,'edited_at',NEW.`edited_at`),'change_id',@behmasir_change_id,'db_account',USER())); END IF;
+IF NEW.version<>OLD.version THEN INSERT INTO audit_log(actor_id,action,entity_type,entity_id,payload) VALUES (@behmasir_actor_id,'workflow.wr_update','workflow_requests',NEW.id,JSON_OBJECT('workflow_format',1,'record_version',NEW.version,'before',JSON_OBJECT('id',OLD.`id`,'creator_id',OLD.`creator_id`,'beneficiary_id',OLD.`beneficiary_id`,'unit_id',OLD.`unit_id`,'origin_id',OLD.`origin_id`,'destination_id',OLD.`destination_id`,'service_date',OLD.`service_date`,'service_time',OLD.`service_time`,'needs',OLD.`needs`,'passenger_count',OLD.`passenger_count`,'package_type',OLD.`package_type`,'package_count',OLD.`package_count`,'state',OLD.`state`,'content_version',OLD.`content_version`,'unit_approval',OLD.`unit_approval`,'fleet_approval',OLD.`fleet_approval`,'ownership',OLD.`ownership`,'transport_request_id',OLD.`transport_request_id`,'version',OLD.`version`,'created_at',OLD.`created_at`,'edited_at',OLD.`edited_at`),'after',JSON_OBJECT('id',NEW.`id`,'creator_id',NEW.`creator_id`,'beneficiary_id',NEW.`beneficiary_id`,'unit_id',NEW.`unit_id`,'origin_id',NEW.`origin_id`,'destination_id',NEW.`destination_id`,'service_date',NEW.`service_date`,'service_time',NEW.`service_time`,'needs',NEW.`needs`,'passenger_count',NEW.`passenger_count`,'package_type',NEW.`package_type`,'package_count',NEW.`package_count`,'state',NEW.`state`,'content_version',NEW.`content_version`,'unit_approval',NEW.`unit_approval`,'fleet_approval',NEW.`fleet_approval`,'ownership',NEW.`ownership`,'transport_request_id',NEW.`transport_request_id`,'version',NEW.`version`,'created_at',NEW.`created_at`,'edited_at',NEW.`edited_at`),'change_id',@behmasir_change_id,'db_account',USER())); END IF;
 END

@@ -34,6 +34,13 @@ test('pending cartable holder carries role, name and username',async()=>{
  assert.deepEqual(d.items[0].pendingUsers,[{name:'نگار کریمی',username:'unit_mgr'}]);
  assert.equal(d.items[0].pendingUsername,'unit_mgr');
 });
+test('workflow view exposes structured need fields and fleet capacity limits',async()=>{
+ const f=workflowHttpFixture();cap(f,'workflow.unit_approve');f.state.needLimits={passengerMax:4,cargoMax:9};
+ f.state.rows=[{id:9,creator_id:30,creator_name:'سارا محمدی',creator_username:'requester',beneficiary_id:31,beneficiary_name:'مهدی رضایی',beneficiary_role:'employee',unit_id:1,unit_name:'واحد',origin_id:1,destination_id:2,origin_name:'مبدأ',destination_name:'مقصد',service_date:'2026-12-27',service_time:'09:00:00',needs:'',passenger_count:2,package_type:'office',package_count:3,state:'awaiting_unit',version:1,content_version:1,unit_approval:null,fleet_approval:null,ownership:null,transport_request_id:null,operational_status:null}];
+ const d=await workflowView(f.db,f.session);
+ assert.deepEqual(d.needLimits,{passengerMax:4,cargoMax:9});
+ assert.equal(d.items[0].passengerCount,2);assert.equal(d.items[0].packageType,'office');assert.equal(d.items[0].packageCount,3);assert.equal(d.items[0].needs,'');
+});
 test('HTTP wiring is behind fresh session, CSRF and transaction boundaries',async()=>{const s=await readFile(new URL('../backend/server.mjs',import.meta.url),'utf8');assert(s.includes('csrf(req, s)'));assert(s.includes('workflowMutation(db'));assert(s.includes('readSnapshot(pool'));assert(s.includes('assertWorkflowSchema'));const ui=await readFile(new URL('../public/workflow.js',import.meta.url),'utf8');assert(!ui.includes('getValue()?.slice'));assert(ui.includes('String(t.h).padStart'));assert(!ui.includes('class="section-guide guide-banner"'));assert(ui.includes('esc(r.needs)'));assert(ui.includes('wfOperation.key'))});
 
 test('approval-linked mission refuses legacy reassignment and redirects to audited crisis flow',async()=>{const f=workflowHttpFixture();f.state.open=1;await denied(()=>assertWorkflowLegacyReassignment(f.db,55),409);f.state.open=0;await assertWorkflowLegacyReassignment(f.db,55)});

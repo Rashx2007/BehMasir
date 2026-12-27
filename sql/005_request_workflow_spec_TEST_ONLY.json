@@ -1,6 +1,6 @@
 {
   "schema_version": 5,
-  "sql_sha256": "2b6c829f27dbfa345cb32cd09dce4f5b109692f4f93222c78729ef8cd717dcb4",
+  "sql_sha256": "e5a128572213a083bf7345b45a0aa9da74a42bedfa974d12ea71b9590cee2fe4",
   "statement_count": 18,
   "tables": {
     "workflow_settings": [
@@ -34,6 +34,9 @@
       "service_date",
       "service_time",
       "needs",
+      "passenger_count",
+      "package_type",
+      "package_count",
       "state",
       "content_version",
       "unit_approval",

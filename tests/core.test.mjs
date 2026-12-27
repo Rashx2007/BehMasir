@@ -31,6 +31,14 @@ test("plate normalization and bounded input", () => {
   assert.throws(() => integer(-1));
   assert.throws(() => preferences({ theme: "unexpected" }));
 });
+test("guide preferences accept unit-overview and workflow tabs", () => {
+  const p = preferences({
+    guideSeen: ["unit-overview", "workflow"],
+    dismissedGuides: ["unit-overview", "workflow"],
+  });
+  assert.deepEqual(p.guideSeen, ["unit-overview", "workflow"]);
+  assert.deepEqual(p.dismissedGuides, ["unit-overview", "workflow"]);
+});
 test("salted password hashes and password length", async () => {
   const a = await passwordHash("A long unique password 1!");
   const b = await passwordHash("A long unique password 1!");

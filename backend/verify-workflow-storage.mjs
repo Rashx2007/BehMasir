@@ -39,7 +39,7 @@ try{
  await grant('creator','workflow.create');await grant('creator','workflow.create_for_others');
  await grant('manager','workflow.unit_approve',false,'independent_peer');
  await grant('fleet','workflow.fleet_approve');await grant('dispatch','workflow.dispatch.org');
- const body={unitId:unit,beneficiaryId:users.creator,originId:center1,destinationId:center2,date:today(),time:'10:00',needs:'انتقال نمونهٔ آزمایشی غیرواقعی'};
+ const body={unitId:unit,beneficiaryId:users.creator,originId:center1,destinationId:center2,date:today(),time:'10:00',needs:'انتقال نمونهٔ آزمایشی غیرواقعی',passengerCount:0,packageType:'office',packageCount:2};
  const [settings]=await q('SELECT enabled,org_enabled,contractor_enabled FROM workflow_settings WHERE id=1');eq(Number(settings.enabled),0);eq(Number(settings.org_enabled),0);eq(Number(settings.contractor_enabled),0);
  await deny(409,()=>createWorkflow(db,session('creator'),body,randomUUID()));
  await q('UPDATE workflow_settings SET enabled=1,org_enabled=1,contractor_enabled=1 WHERE id=1');

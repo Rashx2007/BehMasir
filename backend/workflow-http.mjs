@@ -31,7 +31,7 @@ export function workflowActions(r,ctx,enabled){
  }
  return result;
 }
-function dto(r,ctx,enabled){return {id:r.id,creatorId:r.creator_id,creator:r.creator_name,beneficiaryId:r.beneficiary_id,beneficiary:r.beneficiary_name,unitId:r.unit_id,unit:r.unit_name,originId:r.origin_id,destinationId:r.destination_id,origin:r.origin_name,destination:r.destination_name,date:r.service_date,time:r.service_time.slice(0,5),needs:r.needs,state:r.state,version:r.version,contentVersion:r.content_version,unitApproval:readJSON(r.unit_approval),fleetApproval:readJSON(r.fleet_approval),ownership:r.ownership,transportRequestId:r.transport_request_id,progress:r.operational_status||null,actions:workflowActions(r,ctx,enabled)}}
+function dto(r,ctx,enabled){return {id:r.id,creatorId:r.creator_id,creator:r.creator_name,beneficiaryId:r.beneficiary_id,beneficiary:r.beneficiary_name,unitId:r.unit_id,unit:r.unit_name,originId:r.origin_id,destinationId:r.destination_id,origin:r.origin_name,destination:r.destination_name,date:r.service_date,time:r.service_time.slice(0,5),needs:r.needs,passengerCount:r.passenger_count,packageType:r.package_type,packageCount:r.package_count,state:r.state,version:r.version,contentVersion:r.content_version,unitApproval:readJSON(r.unit_approval),fleetApproval:readJSON(r.fleet_approval),ownership:r.ownership,transportRequestId:r.transport_request_id,progress:r.operational_status||null,actions:workflowActions(r,ctx,enabled)}}
 function grantUnitIds(g,tree){const ids=new Set();for(const t of tree){if(t.id===g.unit_id||(Number(g.include_descendants)===1&&t.ancestorIds.includes(g.unit_id)))ids.add(t.id)}return ids}
 async function pendingRecipients(db,tree,list){
  const pending=new Map();if(!list.length)return pending;
@@ -103,11 +103,17 @@ export async function workflowView(db,s,beforeValue){
  const centers=flags.enabled&&createUnits.length?await q(db,'SELECT id,name FROM centers WHERE deleted_at IS NULL ORDER BY name,id LIMIT 2001'):[];
  if(centers.length>2000)fail(413,'فهرست مراکز به فیلتر نیاز دارد.');
  const owners=[];if(capUnits(ctx,'workflow.dispatch.org').length&&flags.org)owners.push('org');if(capUnits(ctx,'workflow.dispatch.contractor').length&&flags.contractor)owners.push('contractor');
+ let needLimits={passengerMax:0,cargoMax:0};
+ const limitOwners=[];if(flags.org)limitOwners.push('org');if(flags.contractor)limitOwners.push('contractor');
+ if(flags.enabled&&limitOwners.length){
+  const [lim]=await q(db,`SELECT COALESCE(MAX(CASE WHEN service_type IN ('passenger','both') THEN passenger_capacity ELSE 0 END),0) passengerMax, COALESCE(MAX(CASE WHEN service_type IN ('cargo','both') THEN cargo_capacity ELSE 0 END),0) cargoMax FROM vehicles WHERE deleted_at IS NULL AND status='ok' AND ownership IN (${placeholders(limitOwners)})`,limitOwners);
+  needLimits={passengerMax:Number(lim?.passengerMax)||0,cargoMax:Number(lim?.cargoMax)||0};
+ }
  const vehicles=flags.enabled&&owners.length?await q(db,`SELECT id,name,plate,ownership,status FROM vehicles WHERE deleted_at IS NULL AND ownership IN (${placeholders(owners)}) ORDER BY id LIMIT 2001`,owners):[];
  if(vehicles.length>2000)fail(413,'فهرست خودروها به فیلتر نیاز دارد.');
  const drivers=vehicles.length?await q(db,`SELECT u.id,u.name,uv.vehicle_id vehicleId FROM user_vehicles uv JOIN users u ON u.id=uv.user_id WHERE u.active=1 AND u.role_code='driver' AND uv.vehicle_id IN (${placeholders(vehicles.map(v=>v.id))}) ORDER BY uv.vehicle_id,u.id LIMIT 10001`,vehicles.map(v=>v.id)):[];
  if(drivers.length>10000)fail(413,'فهرست رانندگان به فیلتر نیاز دارد.');
- return {version:1,currentUserId:user.id,settings:flags,permissions:ctx.grants,createUnits,delegateUnits,configUnits,canGrants,canSections,isSystemAdmin:user.role_code==='admin',units:tree.filter(t=>visibleUnits.includes(t.id)).map(t=>({id:t.id,name:t.name,path:t.path,parentId:t.parentId})),users,centers,vehicles,drivers,grants,capabilities:WORKFLOW_CAPABILITIES,items:visibleRows.map(r=>({...dto(r,ctx,flags.enabled),decisionReason:decisionReasons.get(String(r.id))||null,...(pending.get(r.id)||{})})),cursor:list.length>100?list[99].id:null};
+ return {version:1,currentUserId:user.id,settings:flags,permissions:ctx.grants,createUnits,delegateUnits,configUnits,canGrants,canSections,isSystemAdmin:user.role_code==='admin',units:tree.filter(t=>visibleUnits.includes(t.id)).map(t=>({id:t.id,name:t.name,path:t.path,parentId:t.parentId})),users,centers,vehicles,drivers,needLimits,grants,capabilities:WORKFLOW_CAPABILITIES,items:visibleRows.map(r=>({...dto(r,ctx,flags.enabled),decisionReason:decisionReasons.get(String(r.id))||null,...(pending.get(r.id)||{})})),cursor:list.length>100?list[99].id:null};
 }
 async function summary(db,u,action,entity,id,payload){await q(db,'INSERT INTO audit_log(actor_id,action,entity_type,entity_id,payload) VALUES (?,?,?,?,?)',[u.id,action,entity,String(id),JSON.stringify(payload)])}
 export async function saveWorkflowSettings(db,s,b){
@@ -124,7 +130,7 @@ export async function saveWorkflowSettings(db,s,b){
  if(!next.enabled&&Number(settings.enabled)===1&&Number((await q(db,"SELECT COUNT(*) n FROM workflow_requests WHERE state IN ('awaiting_approver','awaiting_unit','awaiting_fleet','awaiting_dispatch','returned')"))[0].n)>0)fail(409,'پروندهٔ باز وجود دارد؛ خاموش‌کردن گردش فعلاً مجاز نیست.');
  if(next.enabled){
   const required=['workflow.create','workflow.unit_approve','workflow.fleet_approve',...(next.org?['workflow.dispatch.org']:[]),...(next.contractor?['workflow.dispatch.contractor']:[])];
-  for(const cap of required){const [found]=await q(db,'SELECT g.id FROM workflow_grants g JOIN users u ON u.id=g.user_id JOIN units un ON un.id=g.unit_id WHERE g.active=1 AND u.active=1 AND un.deleted_at IS NULL AND g.capability=? LIMIT 1',[cap]);if(!found)fail(409,'پیش از فعال‌سازی، مجوزهای ثبت، تأیید واحد، تأیید ناوگان و تخصیص بخش‌های انتخابی را تعیین کنید.');}
+  for(const cap of required){const [found]=await q(db,'SELECT g.id FROM workflow_grants g JOIN users u ON u.id=g.user_id JOIN units un ON un.id=g.unit_id WHERE g.active=1 AND u.active=1 AND un.deleted_at IS NULL AND g.capability=? LIMIT 1',[cap]);if(!found)fail(409,'پیش از فعال‌سازی، مجوزهای ثبت، تأیید مدیر واحد، تأیید مسئول ناوگان و تخصیص بخش‌های انتخابی را تعیین کنید.');}
  }
  await setHistoryActor(db,user.id);await q(db,'UPDATE workflow_settings SET enabled=?,org_enabled=?,contractor_enabled=? WHERE id=1',[+next.enabled,+next.org,+next.contractor]);
  await summary(db,user,'workflow.settings_changed','workflow_settings',1,{reason,before:settingsDTO(settings),after:next});return {ok:true};

@@ -1,6 +1,6 @@
 // Strict SQL fixture: all placeholder counts checked, unrecognized SQL rejected.
 export function workflowHttpFixture(){
- const state={user:{id:20,unit_id:1,role_code:'unit_manager',active:1,auth_version:3},settings:{enabled:1,org_enabled:1,contractor_enabled:0,version:1},grants:[],approvers:[],people:[{id:21,unit_id:1,active:1}],oldGrant:null,open:0,required:true,activeCaps:null,rows:[],recipients:[],drivers:[],admins:[],writes:[],queries:[]};
+ const state={user:{id:20,unit_id:1,role_code:'unit_manager',active:1,auth_version:3},settings:{enabled:1,org_enabled:1,contractor_enabled:0,version:1},grants:[],approvers:[],people:[{id:21,unit_id:1,active:1}],oldGrant:null,open:0,required:true,activeCaps:null,rows:[],recipients:[],drivers:[],admins:[],writes:[],queries:[],needLimits:null};
  const db={async execute(sql,a=[]){
   if((sql.match(/\?/g)||[]).length!==a.length)throw Error('BOUND_PARAMETER_MISMATCH '+sql);
   state.queries.push([sql,a]);
@@ -23,6 +23,7 @@ export function workflowHttpFixture(){
   if(sql.startsWith('SELECT id,unit_id,active FROM users'))return [state.people.filter(u=>u.id===a[0])];
   if(sql.startsWith('SELECT * FROM workflow_grants WHERE id'))return [state.oldGrant?[state.oldGrant]:[]];
   if(sql.startsWith('SELECT id FROM workflow_grants WHERE user_id'))return [[]];
+  if(sql.startsWith('SELECT COALESCE(MAX(CASE WHEN service_type'))return [[state.needLimits||{passengerMax:3,cargoMax:8}]];
   if(sql.startsWith('SELECT MAX(version)'))return [[{version:5}]];
   if(sql.startsWith('SELECT enabled FROM workflow_settings'))return [[state.settings]];
   if(sql.startsWith('SELECT id FROM workflow_grants WHERE unit_id')||sql.startsWith('SELECT id FROM workflow_requests WHERE unit_id')||sql.startsWith('SELECT id FROM workflow_requests WHERE transport_request_id'))return [state.open?[{id:1}]:[]];

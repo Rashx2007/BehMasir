@@ -362,6 +362,9 @@ create table `workflow_requests` (
 `service_date` date not null,
 `service_time` time not null,
 `needs` varchar(500) not null,
+`passenger_count` smallint unsigned default null,
+`package_type` varchar(24) character set ascii collate ascii_bin default null,
+`package_count` smallint unsigned default null,
 `state` varchar(24) character set ascii collate ascii_bin not null,
 `content_version` int unsigned not null default '1',
 `unit_approval` json default null,
@@ -399,6 +402,8 @@ constraint `ck_wr_operational` check ((((`state` in (_utf8mb4'scheduled', _utf8m
 constraint `ck_wr_owner` check (((`ownership` is null)
     or (`ownership` in (_utf8mb4'org', _utf8mb4'contractor')))),
   constraint `ck_wr_route` check ((`origin_id` <> `destination_id`)),
+constraint `ck_wr_passenger` check (((`passenger_count` is null) or ((`passenger_count` >= 1) and (`passenger_count` <= 200)))),
+constraint `ck_wr_package` check ((((`package_count` is null) and (`package_type` is null)) or ((`package_count` is not null) and (`package_type` is not null) and (`package_count` >= 1) and (`package_count` <= 200) and (`package_type` in (_utf8mb4'office', _utf8mb4'equipment', _utf8mb4'general', _utf8mb4'food', _utf8mb4'other'))))),
 constraint `ck_wr_state` check ((`state` in (_utf8mb4'awaiting_approver', _utf8mb4'awaiting_unit', _utf8mb4'awaiting_fleet', _utf8mb4'awaiting_dispatch', _utf8mb4'returned', _utf8mb4'rejected', _utf8mb4'cancelled', _utf8mb4'scheduled', _utf8mb4'enroute', _utf8mb4'delivered')))
 ) engine = InnoDB default CHARSET = utf8mb4 collate = utf8mb4_0900_ai_ci;
 -- behmasir.request_drivers definition

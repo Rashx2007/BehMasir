@@ -10,7 +10,7 @@ const installer=await readFile(new URL('../backend/install-workflow.mjs',import.
 const verifier=await readFile(new URL('../backend/verify-workflow-storage.mjs',import.meta.url),'utf8');
 const err=(f,status)=>assert.rejects(f,e=>e.status===status);
 function fixture(){
- const state={settings:{enabled:1,org_enabled:1,contractor_enabled:0},user:{id:3,unit_id:11,role_code:'requester',active:1,auth_version:1},beneficiary:{id:3,unit_id:11,role_code:'requester',active:1},grants:[{user_id:3,unit_id:11,capability:'workflow.create',include_descendants:0,active:1}],approvers:[{user_id:4,unit_id:11,capability:'workflow.unit_approve',relationship:'independent_peer',include_descendants:0,active:1}],old:null,keys:new Map(),record:null,missions:0,blockedVehicle:false,busyDriver:false,queries:[],inserted:0};
+ const state={settings:{enabled:1,org_enabled:1,contractor_enabled:0},user:{id:3,unit_id:11,role_code:'requester',active:1,auth_version:1},beneficiary:{id:3,unit_id:11,role_code:'requester',active:1},grants:[{user_id:3,unit_id:11,capability:'workflow.create',include_descendants:0,active:1}],approvers:[{user_id:4,unit_id:11,capability:'workflow.unit_approve',relationship:'independent_peer',include_descendants:0,active:1}],old:null,keys:new Map(),record:null,missions:0,blockedVehicle:false,busyDriver:false,queries:[],inserted:0,passengerMax:3,cargoMax:8,vehiclePassenger:3,vehicleCargo:3};
  const db={async execute(s,a=[]){state.queries.push([s,a]);
   if(s.includes('SELECT id,unit_id,role_code,active,auth_version FROM users'))return [[state.user]];
   if(s.includes('SELECT * FROM workflow_settings'))return [[state.settings]];
@@ -22,16 +22,17 @@ function fixture(){
   if(s.includes('SELECT id,name FROM centers'))return [[{id:1,name:'مبدأ'},{id:2,name:'مقصد'}]];
   if(s.startsWith('SET @behmasir_actor_id'))return [{}];
   if(s==='SELECT @behmasir_change_id change_id')return [[{change_id:'fixture-change'}]];
-  if(s.startsWith('INSERT INTO workflow_requests')){state.inserted++;state.record={id:10,creator_id:a[0],beneficiary_id:a[1],unit_id:a[2],origin_id:a[3],destination_id:a[4],service_date:a[5],service_time:a[6]+':00',needs:a[7],state:a[8],version:1,content_version:1,unit_approval:null,fleet_approval:null,ownership:null,transport_request_id:null};return [{insertId:10}]}
+  if(s.startsWith('SELECT COALESCE(MAX(CASE WHEN service_type'))return [[{passenger_max:state.passengerMax,cargo_max:state.cargoMax}]];
+  if(s.startsWith('INSERT INTO workflow_requests(creator_id')){state.inserted++;state.record={id:10,creator_id:a[0],beneficiary_id:a[1],unit_id:a[2],origin_id:a[3],destination_id:a[4],service_date:a[5],service_time:a[6]+':00',needs:a[7],passenger_count:a[8],package_type:a[9],package_count:a[10],state:a[11],version:1,content_version:1,unit_approval:null,fleet_approval:null,ownership:null,transport_request_id:null};return [{insertId:10}]}
   if(s.startsWith('SELECT * FROM workflow_requests WHERE id='))return [state.record?[state.record]:[]];
-  if(s.startsWith('SELECT * FROM vehicles'))return [[{id:7,status:state.blockedVehicle?'down':'ok',ownership:'org',cargo_capacity:3,shift_start:null,shift_end:null,name:'خودرو',plate:'TEST'}]];
+  if(s.startsWith('SELECT * FROM vehicles'))return [[{id:7,status:state.blockedVehicle?'down':'ok',ownership:'org',cargo_capacity:state.vehicleCargo,passenger_capacity:state.vehiclePassenger,service_type:'both',shift_start:null,shift_end:null,name:'خودرو',plate:'TEST'}]];
   if(s.startsWith('SELECT COUNT(*) n FROM transport_requests'))return [[{n:state.missions}]];
   if(s.startsWith('SELECT u.id FROM users u JOIN user_vehicles'))return [[{id:8}]];
   if(s.startsWith('SELECT r.id FROM request_drivers'))return [state.busyDriver?[{id:44}]:[]];
   if(s.startsWith('SELECT name FROM units WHERE'))return [[{name:'واحد'}]];
   if(s.startsWith('INSERT INTO transport_requests')){state.missions++;return [{insertId:20}]}
   if(s.startsWith('INSERT INTO request_drivers')||s.startsWith('INSERT INTO request_events'))return [{insertId:30}];
-  if(s.startsWith('UPDATE workflow_requests')){const [beneficiary_id,unit_id,origin_id,destination_id,service_date,service_time,needs,status,content_version,unit_approval,fleet_approval,ownership,transport_request_id,version]=a;Object.assign(state.record,{beneficiary_id,unit_id,origin_id,destination_id,service_date,service_time:service_time+':00',needs,state:status,content_version,unit_approval,fleet_approval,ownership,transport_request_id,version});return [{affectedRows:1}]}
+  if(s.startsWith('UPDATE workflow_requests')){const [beneficiary_id,unit_id,origin_id,destination_id,service_date,service_time,needs,passenger_count,package_type,package_count,status,content_version,unit_approval,fleet_approval,ownership,transport_request_id,version]=a;Object.assign(state.record,{beneficiary_id,unit_id,origin_id,destination_id,service_date,service_time:service_time+':00',needs,passenger_count,package_type,package_count,state:status,content_version,unit_approval,fleet_approval,ownership,transport_request_id,version});return [{affectedRows:1}]}
   if(s.startsWith('SELECT version FROM workflow_requests'))return [[{version:state.record.version}]];
   if(s.startsWith('UPDATE units SET used_ever'))return [{affectedRows:1}];
   if(s.startsWith('INSERT INTO audit_log'))return [{insertId:100}];
@@ -39,7 +40,7 @@ function fixture(){
   throw Error('UNEXPECTED_SQL: '+s);
  }};return {state,db};
 }
-const body=()=>({unitId:11,beneficiaryId:3,originId:1,destinationId:2,date:'2099-01-01',time:'10:00',needs:'انتقال نمونه آزمایشی'});
+const body=()=>({unitId:11,beneficiaryId:3,originId:1,destinationId:2,date:'2099-01-01',time:'10:00',needs:'انتقال نمونه آزمایشی',passengerCount:2,packageCount:0,packageType:''});
 const session={id:3,auth_version:1},key='11111111-1111-4111-8111-111111111111';
 test('workflow migration is exactly three tables + fifteen triggers; supports CRLF',()=>{assert.equal(workflowStatements(sql,spec).length,18);assert.equal(workflowStatements(sql.replace(/\n/g,'\r\n'),spec).length,18);assert.equal(WORKFLOW_TABLES.length,3);assert.equal(WORKFLOW_TRIGGERS.length,15)});
 test('modified SQL or manifest is rejected before DDL',()=>{assert.throws(()=>workflowStatements(sql+' ',spec));assert.throws(()=>workflowStatements(sql,{...spec,triggers:[]}));assert.throws(()=>workflowStatements(sql,{...spec,statement_count:19}))});
@@ -53,6 +54,16 @@ test('runtime verifier rolls back, uses limited app account and never requires t
 test('context recomputes explicit grant scopes and active approvers from DB',async()=>{const {db,state}=fixture();const c=await workflowContext(db,session,3);assert.deepEqual(c.ctx.grants[0].unitIds,[11]);state.grants[0].include_descendants=1;const d=await workflowContext(db,session,3);assert.deepEqual(d.ctx.grants[0].unitIds,[11,12]);assert(state.queries.some(([s])=>s.includes('u.active=1')))});
 test('fresh user auth version mismatch prevents all workflow queries',async()=>{const {db,state}=fixture();state.user.auth_version=2;await err(()=>workflowContext(db,session,3),401);assert.equal(state.queries.length,1)});
 test('disabled workflow refuses creation before writes',async()=>{const {db,state}=fixture();state.settings.enabled=0;await err(()=>createWorkflow(db,session,body(),key),409);assert.equal(state.inserted,0)});
+test('structured need requires at least one count, package type and fleet capacity',async()=>{
+ for(const [change,status] of [[b=>({...b,passengerCount:0,packageCount:0,needs:'متن تنها کافی نیست'}),422],[b=>({...b,passengerCount:4}),422],[b=>({...b,passengerCount:0,packageCount:9,packageType:'office'}),422],[b=>({...b,passengerCount:0,packageCount:2,packageType:''}),422]]){
+  const {db,state}=fixture();await err(()=>createWorkflow(db,session,change(body()),key),status);assert.equal(state.inserted,0);
+ }
+ const {db,state}=fixture();
+ const r=await createWorkflow(db,session,{...body(),passengerCount:0,packageCount:2,packageType:'office',needs:''},key);
+ assert.equal(r.state,'awaiting_unit');
+ const insert=state.queries.find(([s])=>s.startsWith('INSERT INTO workflow_requests(creator_id'));
+ assert.equal(insert[1][7],'');assert.equal(insert[1][8],0);assert.equal(insert[1][9],'office');assert.equal(insert[1][10],2);
+});
 test('request creation uses bound parameters, waiting state and no transport mutation',async()=>{const {db,state}=fixture();const b=body();b.needs='متن <img src=x onerror=alert(1)> غیرواقعی';const r=await createWorkflow(db,session,b,key);assert.equal(r.state,'awaiting_unit');assert.equal(r.id,10);const insert=state.queries.find(([s])=>s.startsWith('INSERT INTO workflow_requests'));assert(insert[1].includes(b.needs));assert(!insert[0].includes(b.needs));assert(!state.queries.some(([s])=>/INSERT INTO transport_requests|INSERT INTO request_drivers/.test(s)))});
 test('creation without eligible approver stays waiting for one',async()=>{const {db,state}=fixture();state.approvers=[];assert.equal((await createWorkflow(db,session,body(),key)).state,'awaiting_approver')});
 test('create requires explicit grant; current legacy title does not grant it',async()=>{const {db,state}=fixture();state.user.role_code='admin';state.grants=[];await err(()=>createWorkflow(db,session,body(),key),403);assert.equal(state.inserted,0)});
@@ -76,6 +87,12 @@ test('service dispatch rejects unavailable vehicle before operational insert',as
 test('service dispatch rejects busy driver before operational insert',async()=>{const {db,state,dispatcher}=await flowing();state.busyDriver=true;await err(()=>changeWorkflow(db,dispatcher,10,'dispatch',{version:3,vehicleId:7,driverIds:[8]},'44444444-4444-4444-8444-444444444444'),409);assert.equal(state.missions,0)});
 test('service dispatch rejects missing or duplicated drivers',async()=>{for(const driverIds of [[],[8,8]]){const {db,state,dispatcher}=await flowing();await err(()=>changeWorkflow(db,dispatcher,10,'dispatch',{version:3,vehicleId:7,driverIds},'44444444-4444-4444-8444-444444444444'),422);assert.equal(state.missions,0)}});
 test('service dispatch rejects full daily capacity before operational insert',async()=>{const {db,state,dispatcher}=await flowing();state.missions=3;await err(()=>changeWorkflow(db,dispatcher,10,'dispatch',{version:3,vehicleId:7,driverIds:[8]},'44444444-4444-4444-8444-444444444444'),409);assert.equal(state.missions,3)});
+test('service dispatch rejects vehicle below requested passenger or package capacity',async()=>{
+ for(const apply of [s=>{s.record.passenger_count=4;s.vehiclePassenger=3},s=>{s.record.package_count=4;s.record.package_type='office';s.vehicleCargo=3}]){
+  const {db,state,dispatcher}=await flowing();apply(state);
+  await err(()=>changeWorkflow(db,dispatcher,10,'dispatch',{version:3,vehicleId:7,driverIds:[8]},'44444444-4444-4444-8444-444444444444'),409);assert.equal(state.missions,0);
+ }
+});
 
 test('owner-scoped dispatcher cannot access unassigned or other-owner intake before state validation',async()=>{
  const {db,state}=fixture();await createWorkflow(db,session,body(),key);

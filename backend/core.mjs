@@ -110,6 +110,7 @@ const GUIDE_TABS = [
   "users",
   "missions",
   "workflow",
+  "unit-overview",
 ];
 const guideNumber = (v) =>
   Number.isInteger(v) && v >= 0 && v <= 100000 ? v : 0;
@@ -125,14 +126,10 @@ export function preferences(p) {
   if (p?.theme !== null && p?.theme !== undefined)
     out.theme = choice(p.theme, ["system", "light", "dark", "colorful"]);
   if (p?.dismissedGuides) {
-    if (!Array.isArray(p.dismissedGuides) || p.dismissedGuides.length > 10)
+    if (!Array.isArray(p.dismissedGuides) || p.dismissedGuides.length > GUIDE_TABS.length)
       fail(422, "تنظیمات نامعتبر است.");
     out.dismissedGuides = [
-      ...new Set(
-        p.dismissedGuides.map((x) =>
-          choice(x, ["dashboard", "vehicles", "requests", "centers", "history", "units", "users", "missions"]),
-        ),
-      ),
+      ...new Set(p.dismissedGuides.map((x) => choice(x, GUIDE_TABS))),
     ];
   }
   out.hideModalCloseHelp = !!p?.hideModalCloseHelp;

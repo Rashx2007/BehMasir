@@ -32,7 +32,7 @@ function reason(v) {
     [...v.trim()].length < 5 ||
     [...v.trim()].length > 500
   )
-    fail(422, "دلیل روشن، بین ۵ تا ۵۰۰ نویسه، الزامی است.");
+    fail(422, "نوشتن دلیل، بین ۵ تا ۵۰۰ نویسه، الزامی است.");
   return v.trim();
 }
 function version(v) {
@@ -174,7 +174,7 @@ export function transitionWorkflow(record, action, input, ctx) {
   if (action === "refresh_approver") {
     requireGrant(ctx, "workflow.configure_approvers", r.unitId);
     if (!["awaiting_unit", "awaiting_approver"].includes(r.state))
-      fail(409, "مرحلهٔ تأیید واحد نیست.");
+      fail(409, "مرحلهٔ تأیید مدیر واحد نیست.");
     r.state = initialState(r, ctx);
     if (r.state === record.state)
       fail(409, "وضعیت تأییدکننده تغییری نکرده است.");
@@ -182,7 +182,7 @@ export function transitionWorkflow(record, action, input, ctx) {
     requireGrant(ctx, "workflow.unit_approve", r.unitId);
     noConflict(r, id);
     if (!["awaiting_unit", "awaiting_approver"].includes(r.state))
-      fail(409, "درخواست در مرحلهٔ تأیید واحد نیست.");
+      fail(409, "درخواست در مرحلهٔ تأیید مدیر واحد نیست.");
     if (!eligibleUnitApprovers(r, ctx).some((p) => p.id === id))
       fail(403, "تأییدکنندهٔ مستقلِ مجاز نیستید.");
     r.unitApproval = { actorId: id, contentVersion: r.contentVersion };

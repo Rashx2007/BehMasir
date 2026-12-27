@@ -6,7 +6,7 @@ const rows = async (db, sql, args = []) => (await db.execute(sql, args))[0];
 const manager = (u) => ["admin", "dispatcher"].includes(u?.role_code);
 const reasonText = (value) => {
   const reason = text(value, 500);
-  if ([...reason].length < 5) fail(422, "دلیل روشن، حداقل ۵ نویسه، وارد کنید.");
+  if ([...reason].length < 5) fail(422, "دلیل تغییر، حداقل ۵ نویسه، وارد کنید.");
   return reason;
 };
 const checkVersion = (row, value) => {

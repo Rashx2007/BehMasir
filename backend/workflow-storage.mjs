@@ -9,6 +9,19 @@ import {newWorkflowRecord,transitionWorkflow} from './request-workflow-policy.mj
 const rows=async(db,sql,args=[])=>(await db.execute(sql,args))[0];
 const parse=v=>typeof v==='string'?JSON.parse(v):v;
 export const WORKFLOW_CAPABILITIES=Object.freeze(['workflow.create','workflow.create_for_others','workflow.configure_approvers','workflow.unit_approve','workflow.fleet_approve','workflow.dispatch.org','workflow.dispatch.contractor','workflow.configure_sections']);
+export const WORKFLOW_PACKAGE_TYPES=Object.freeze(['office','equipment','general','food','other']);
+function optionalNeeds(value){
+ if(value===undefined||value===null)return '';
+ if(typeof value!=='string')fail(422,'متن واردشده معتبر نیست.');
+ const trimmed=value.trim();
+ if([...trimmed].length>500)fail(422,'متن واردشده معتبر نیست.');
+ return trimmed;
+}
+function needCount(value,label){
+ if(value===undefined||value===null||value==='')return 0;
+ if(typeof value==='boolean'||!Number.isSafeInteger(Number(value))||Number(value)<0||Number(value)>200)fail(422,label+' معتبر نیست.');
+ return Number(value);
+}
 export async function workflowContext(db,session,beneficiaryId,{allowDisabled=false}={}){
  const [u]=await rows(db,'SELECT id,unit_id,role_code,active,auth_version FROM users WHERE id=?',[integer(session.id)]);
  if(!u||Number(u.active)!==1||u.auth_version!==session.auth_version)fail(401,'نشست معتبر نیست.');
@@ -38,14 +51,26 @@ export function workflowRecord(r,beneficiaryIsManager){
  unitApproval:parse(r.unit_approval),fleetApproval:parse(r.fleet_approval),ownership:r.ownership,
  transportRequestId:r.transport_request_id,vehicleId:null,driverIds:[]};
 }
-async function material(db,b){
+async function material(db,b,ctx){
  const date=isoDate(b.date),time=hhmm(b.time);
  if(date<today())fail(422,'تاریخ گذشته مجاز نیست.');
- const originId=integer(b.originId),destinationId=integer(b.destinationId),needs=text(b.needs,500);
+ const originId=integer(b.originId),destinationId=integer(b.destinationId),needs=optionalNeeds(b.needs);
+ const passengerCount=needCount(b.passengerCount,'تعداد نفرات'),packageCount=needCount(b.packageCount,'تعداد بسته‌ها');
  if(originId===destinationId)fail(422,'مبدأ و مقصد باید متفاوت باشند.');
+ if(passengerCount<1&&packageCount<1)fail(422,'حداقل تعداد نفرات یا تعداد بسته‌ها را انتخاب کنید.');
+ if(packageCount>0&&!WORKFLOW_PACKAGE_TYPES.includes(b.packageType))fail(422,'نوع بسته‌ها را انتخاب کنید.');
+ const packageType=packageCount>0?b.packageType:null;
+ const owners=[];if(ctx?.sections?.org)owners.push('org');if(ctx?.sections?.contractor)owners.push('contractor');
+ let passengerMax=0,cargoMax=0;
+ if(owners.length){
+  const [lim]=await rows(db,`SELECT COALESCE(MAX(CASE WHEN service_type IN ('passenger','both') THEN passenger_capacity ELSE 0 END),0) passenger_max, COALESCE(MAX(CASE WHEN service_type IN ('cargo','both') THEN cargo_capacity ELSE 0 END),0) cargo_max FROM vehicles WHERE deleted_at IS NULL AND status='ok' AND ownership IN (${owners.map(()=>'?').join(',')})`,owners);
+  passengerMax=Number(lim?.passenger_max)||0;cargoMax=Number(lim?.cargo_max)||0;
+ }
+ if(passengerCount>passengerMax)fail(422,`تعداد نفرات بیش از حداکثر ظرفیت خودروهای فعال است؛ حداکثر ${passengerMax} نفر.`);
+ if(packageCount>cargoMax)fail(422,`تعداد بسته‌ها بیش از حداکثر ظرفیت خودروهای فعال است؛ حداکثر ${cargoMax} بسته.`);
  const centers=await rows(db,'SELECT id,name FROM centers WHERE id IN (?,?) AND deleted_at IS NULL',[originId,destinationId]);
  if(centers.length!==2)fail(422,'مبدأ یا مقصد حذف شده یا معتبر نیست.');
- return {date,time,originId,destinationId,needs,centers};
+ return {date,time,originId,destinationId,needs,passengerCount,packageType,packageCount,centers};
 }
 async function previous(db,user,key,scope,body){
  if(typeof key!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key))fail(422,'شناسه یکتای عملیات لازم است.');
@@ -63,8 +88,8 @@ export async function createWorkflow(db,session,b,key){
  const unitId=integer(b.unitId);if(!tree.some(t=>t.id===unitId))fail(422,'واحد فعال لازم است.');
  const rec=newWorkflowRecord({unitId,beneficiaryId:integer(b.beneficiaryId)},ctx);
  const old=await previous(db,ctx.actor.id,key,'workflow.create',b);if(old.result)return old.result;
- const m=await material(db,b);await setHistoryActor(db,ctx.actor.id);await changeId(db);
- const result=await rows(db,'INSERT INTO workflow_requests(creator_id,beneficiary_id,unit_id,origin_id,destination_id,service_date,service_time,needs,state) VALUES (?,?,?,?,?,?,?,?,?)',[rec.creatorId,rec.beneficiaryId,rec.unitId,m.originId,m.destinationId,m.date,m.time,m.needs,rec.state]);
+ const m=await material(db,b,ctx);await setHistoryActor(db,ctx.actor.id);await changeId(db);
+ const result=await rows(db,'INSERT INTO workflow_requests(creator_id,beneficiary_id,unit_id,origin_id,destination_id,service_date,service_time,needs,passenger_count,package_type,package_count,state) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',[rec.creatorId,rec.beneficiaryId,rec.unitId,m.originId,m.destinationId,m.date,m.time,m.needs,m.passengerCount,m.packageType,m.packageCount,rec.state]);
  const response={ok:true,id:result.insertId,state:rec.state,version:1};
  await rows(db,'UPDATE units SET used_ever=1 WHERE id=?',[unitId]);
  await workflowAudit(db,result.insertId,ctx.actor.id,{action:'submitted',from:null,to:rec.state,version:1,contentVersion:1});
@@ -80,19 +105,23 @@ export async function changeWorkflow(db,session,id,action,b,key){
  const old=await previous(db,ctx.actor.id,key,'workflow.'+id+'.'+action,b);if(old.result)return old.result;
  let rec=workflowRecord(r,ctx.beneficiary.isManager);
  const decision=transitionWorkflow(rec,action,b,ctx);rec=decision.record;
- let m={originId:r.origin_id,destinationId:r.destination_id,date:r.service_date,time:r.service_time.slice(0,5),needs:r.needs};
+ let m={originId:r.origin_id,destinationId:r.destination_id,date:r.service_date,time:r.service_time.slice(0,5),needs:r.needs,passengerCount:r.passenger_count,packageType:r.package_type,packageCount:r.package_count};
  if(['edit','resubmit'].includes(action)){
   // Check both original scope (policy above) and proposed new scope/beneficiary.
   const next=await workflowContext(db,session,integer(b.beneficiaryId));
   const fresh=newWorkflowRecord({unitId:integer(b.unitId),beneficiaryId:integer(b.beneficiaryId)},next.ctx);
-  m=await material(db,b);rec={...fresh,version:rec.version,contentVersion:rec.contentVersion};
+  m=await material(db,b,next.ctx);rec={...fresh,version:rec.version,contentVersion:rec.contentVersion};
   decision.event.to=rec.state;decision.event.contentVersion=rec.contentVersion;
  }
  await setHistoryActor(db,ctx.actor.id);await changeId(db);
  if(action==='dispatch'){
   if(r.service_date<today())fail(409,'تاریخ درخواست گذشته است؛ ابتدا برای اصلاح برگردانید.');
   const [v]=await rows(db,'SELECT * FROM vehicles WHERE id=? AND deleted_at IS NULL FOR UPDATE',[integer(b.vehicleId)]);
-  if(!v||v.status!=='ok'||v.ownership!==rec.ownership||v.cargo_capacity<1||!withinShift(v,m.time))fail(409,'خودرو از نظر مالکیت، وضعیت، شیفت یا ظرفیت مناسب نیست.');
+  const pax=Number(r.passenger_count)||0,pkg=Number(r.package_count)||0;
+  const paxOk=pax===0||(['passenger','both'].includes(v?.service_type)&&Number(v.passenger_capacity)>=pax);
+  const pkgOk=pkg===0||(['cargo','both'].includes(v?.service_type)&&Number(v.cargo_capacity)>=pkg);
+  const legacyCapacity=pax===0&&pkg===0&&Number(v?.cargo_capacity)<1;
+  if(!v||v.status!=='ok'||v.ownership!==rec.ownership||!paxOk||!pkgOk||legacyCapacity||!withinShift(v,m.time))fail(409,'خودرو از نظر مالکیت، وضعیت، شیفت یا ظرفیت مناسب نیست.');
   const [count]=await rows(db,"SELECT COUNT(*) n FROM transport_requests WHERE vehicle_id=? AND service_date=? AND status<>'cancelled'",[v.id,m.date]);
   if(Number(count.n)>=v.cargo_capacity)fail(409,'ظرفیت روزانه تکمیل است.');
   if(!Array.isArray(b.driverIds)||!b.driverIds.length||b.driverIds.length>10)fail(422,'راننده مجاز انتخاب کنید.');
@@ -110,7 +139,7 @@ export async function changeWorkflow(db,session,id,action,b,key){
   for(const driver of drivers)await rows(db,'INSERT INTO request_drivers(request_id,user_id) VALUES (?,?)',[request.insertId,driver]);
   await rows(db,"INSERT INTO request_events(request_id,actor_id,event_type,payload) VALUES (?,?,'workflow_dispatched',?)",[request.insertId,ctx.actor.id,JSON.stringify({workflowId:id,unitApproval:rec.unitApproval,fleetApproval:rec.fleetApproval,driverIds:drivers})]);
  }
- await rows(db,'UPDATE workflow_requests SET beneficiary_id=?,unit_id=?,origin_id=?,destination_id=?,service_date=?,service_time=?,needs=?,state=?,content_version=?,unit_approval=?,fleet_approval=?,ownership=?,transport_request_id=?,version=? WHERE id=?',[rec.beneficiaryId,rec.unitId,m.originId,m.destinationId,m.date,m.time,m.needs,rec.state,rec.contentVersion,rec.unitApproval?JSON.stringify(rec.unitApproval):null,rec.fleetApproval?JSON.stringify(rec.fleetApproval):null,rec.ownership,rec.transportRequestId,rec.version,id]);
+ await rows(db,'UPDATE workflow_requests SET beneficiary_id=?,unit_id=?,origin_id=?,destination_id=?,service_date=?,service_time=?,needs=?,passenger_count=?,package_type=?,package_count=?,state=?,content_version=?,unit_approval=?,fleet_approval=?,ownership=?,transport_request_id=?,version=? WHERE id=?',[rec.beneficiaryId,rec.unitId,m.originId,m.destinationId,m.date,m.time,m.needs,m.passengerCount,m.packageType,m.packageCount,rec.state,rec.contentVersion,rec.unitApproval?JSON.stringify(rec.unitApproval):null,rec.fleetApproval?JSON.stringify(rec.fleetApproval):null,rec.ownership,rec.transportRequestId,rec.version,id]);
  const [stored]=await rows(db,'SELECT version FROM workflow_requests WHERE id=?',[id]);if(stored.version!==rec.version)throw Error('WORKFLOW_VERSION_STORAGE_MISMATCH');
  await workflowAudit(db,id,ctx.actor.id,decision.event);
  const response={ok:true,id,state:rec.state,version:rec.version,transportRequestId:rec.transportRequestId};
