@@ -140,7 +140,7 @@ body.plain .controls { display: none; }
 <script>
 const FA = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
 const F = (n) => String(n).replace(/\d/g, (d) => FA[Number(d)]);
-const STAGES = ["ثبت", "تأیید واحد", "تأیید ناوگان", "تخصیص", "اجرا و پایان مأموریت"];
+const STAGES = ["ثبت", "تأیید مدیر واحد", "تأیید مسئول ناوگان", "تخصیص", "اجرا و پایان مأموریت"];
 
 function ribbon(current, opts = {}) {
   const items = STAGES.map((label, i) => {
@@ -157,13 +157,11 @@ function overviewRibbon(active) {
   return `<ol class="ribbon overview" aria-label="مراحل گردش درخواست">${items}</ol>`;
 }
 
-const USERNAMES = { "سارا محمدی": "sara", "مهدی رضایی": "mehdi", "نگار کریمی": "negar", "رضا فراهانی": "reza", "امیر نادری": "amir", "حسن مرادی": "hasan" };
 function frame(user, role, inner, opts = {}) {
-  const username = USERNAMES[user] || "";
   return `<div class="slide-inner">
     <header class="app-header">
       <div class="brand"><span class="logo">ب</span><div><strong>سامانه مدیریت ناوگان خودروها</strong><small>بهمسیر · داده‌های فرضی</small></div></div>
-      <div class="user-chip"><span class="avatar">${user.charAt(0)}</span><div><strong>${user}${username ? ` (${username})` : ""}</strong><small>${role}</small></div><span class="exit">خروج</span></div>
+      <div class="user-chip"><span class="avatar">${user.charAt(0)}</span><div><strong>${user}</strong><small>${role}</small></div><span class="exit">خروج</span></div>
     </header>
     <main class="screen">
       <div class="panel-head">
@@ -213,8 +211,8 @@ const slides = [
             <div class="cover-top"><div><span class="eyebrow">راهنمای تصویری گردش درخواست</span><h1>مسیر یک درخواست از ثبت تا پایان</h1><p class="sub">در این نمایش، درخواست از ثبت‌کننده شروع می‌شود و در هر مرحله صفحهٔ کاربر همان مرحله را می‌بینیم.</p></div></div>
             ${overviewRibbon(1)}
             <div class="cover-grid">
-              <div class="cover-card"><strong>۱ — تأیید تا پایان</strong><span>تأیید واحد، تأیید ناوگان، تخصیص خودرو و راننده، اجرا و پایان مأموریت.</span></div>
-              <div class="cover-card"><strong>۲ — بازگشت برای اصلاح</strong><span>تأییدکننده دلیل را می‌نویسد؛ ثبت‌کننده اصلاح می‌کند و پرونده از تأیید واحد دوباره شروع می‌شود.</span></div>
+              <div class="cover-card"><strong>۱ — تأیید تا پایان</strong><span>تأیید مدیر واحد، تأیید مسئول ناوگان، تخصیص خودرو و راننده، اجرا و پایان مأموریت.</span></div>
+              <div class="cover-card"><strong>۲ — بازگشت برای اصلاح</strong><span>تأییدکننده دلیل را می‌نویسد؛ ثبت‌کننده اصلاح می‌کند و پرونده از تأیید مدیر واحد دوباره شروع می‌شود.</span></div>
               <div class="cover-card"><strong>۳ — رد یا لغو</strong><span>پرونده بسته می‌شود و مسیر ادامه پیدا نمی‌کند.</span></div>
             </div>
             <p class="cover-note">این صفحه‌ها فرضی هستند و از روی رابط واقعی سامانه ساخته شده‌اند؛ هیچ دادهٔ واقعی کاربران در آن‌ها نیست.</p>
@@ -244,11 +242,11 @@ const slides = [
     },
   },
   {
-    caption: { label: "صفحهٔ ۳", title: "درخواست ثبت شد — در انتظار تأیید واحد", text: "پرونده ساخته می‌شود و مرحلهٔ ۲ (تأیید واحد) به‌عنوان مرحلهٔ فعلی برجسته می‌شود. ثبت‌کننده تا پیش از پایان می‌تواند پرونده را اصلاح یا لغو کند." },
+    caption: { label: "صفحهٔ ۳", title: "درخواست ثبت شد — در انتظار تأیید مدیر واحد", text: "پرونده ساخته می‌شود و مرحلهٔ ۲ (تأیید مدیر واحد) به‌عنوان مرحلهٔ فعلی برجسته می‌شود. ثبت‌کننده تا پیش از پایان می‌تواند پرونده را اصلاح یا لغو کند." },
     render() {
       return frame("سارا محمدی", "ثبت‌کننده", `
         ${overviewRibbon(1)}
-        ${requestCard({ ...base, stateLabel: "در انتظار تأیید واحد", progress: true, progressCaption: "مرحلهٔ فعلی: تأیید واحد", chip: "در انتظار تأیید واحد", tone: "wait", stage: 1, actions: ["اصلاح و ارسال از ابتدا", "لغو درخواست"] })}
+        ${requestCard({ ...base, stateLabel: "در انتظار تأیید مدیر واحد", progress: true, progressCaption: "مرحلهٔ فعلی: تأیید مدیر واحد", chip: "در انتظار تأیید مدیر واحد", tone: "wait", stage: 1, actions: ["اصلاح و ارسال از ابتدا", "لغو درخواست"] })}
         `);
     },
   },
@@ -257,16 +255,16 @@ const slides = [
     render() {
       return frame("نگار کریمی", "تأییدکنندهٔ واحد", `
         ${overviewRibbon(1)}
-        ${requestCard({ ...base, stateLabel: "در انتظار تأیید واحد", progress: true, progressCaption: "مرحلهٔ فعلی: تأیید واحد", chip: "در انتظار تأیید واحد", tone: "wait", stage: 1, actions: [{ label: "تأیید واحد", primary: true }, "بازگرداندن برای اصلاح", "رد نهایی"] })}
+        ${requestCard({ ...base, stateLabel: "در انتظار تأیید مدیر واحد", progress: true, progressCaption: "مرحلهٔ فعلی: تأیید مدیر واحد", chip: "در انتظار تأیید مدیر واحد", tone: "wait", stage: 1, actions: [{ label: "تأیید مدیر واحد", primary: true }, "بازگرداندن برای اصلاح", "رد نهایی"] })}
         `);
     },
   },
   {
-    caption: { label: "صفحهٔ ۵", title: "تأیید ناوگان و انتخاب مسیر تخصیص", text: "پس از تأیید واحد، رضا فراهانی مسیر «دولتی» یا «پیمان‌کار» را انتخاب و پرونده را تأیید می‌کند. او هم می‌تواند پرونده را برگرداند یا رد کند." },
+    caption: { label: "صفحهٔ ۵", title: "تأیید مسئول ناوگان و انتخاب مسیر تخصیص", text: "پس از تأیید مدیر واحد، رضا فراهانی مسیر «دولتی» یا «پیمان‌کار» را انتخاب و پرونده را تأیید می‌کند. او هم می‌تواند پرونده را برگرداند یا رد کند." },
     render() {
       return frame("رضا فراهانی", "تأییدکنندهٔ ناوگان", `
         ${overviewRibbon(2)}
-        ${requestCard({ ...base, stateLabel: "در انتظار تأیید ناوگان", progress: true, progressCaption: "مرحلهٔ فعلی: تأیید ناوگان", chip: "در انتظار تأیید ناوگان", tone: "wait", stage: 2, formHint: "مسیر تخصیص: <b>دولتی</b> (بخش‌های فعال: دولتی و پیمان‌کار)", actions: [{ label: "تأیید ناوگان", primary: true }, "بازگرداندن برای اصلاح", "رد نهایی"] })}
+        ${requestCard({ ...base, stateLabel: "در انتظار تأیید مسئول ناوگان", progress: true, progressCaption: "مرحلهٔ فعلی: تأیید مسئول ناوگان", chip: "در انتظار تأیید مسئول ناوگان", tone: "wait", stage: 2, formHint: "مسیر تخصیص: <b>دولتی</b> (بخش‌های فعال: دولتی و پیمان‌کار)", actions: [{ label: "تأیید مسئول ناوگان", primary: true }, "بازگرداندن برای اصلاح", "رد نهایی"] })}
         `);
     },
   },
@@ -326,7 +324,7 @@ const slides = [
     },
   },
   {
-    caption: { label: "صفحهٔ ۱۱", title: "حالت ۲ — بازگشت برای اصلاح", text: "تأییدکننده با نوشتن دلیل، پرونده را برمی‌گرداند. مرحلهٔ فعلی دوباره «ثبت» می‌شود و ثبت‌کننده با «اصلاح و ارسال مجدد» آن را از تأیید واحد دوباره شروع می‌کند." },
+    caption: { label: "صفحهٔ ۱۱", title: "حالت ۲ — بازگشت برای اصلاح", text: "تأییدکننده با نوشتن دلیل، پرونده را برمی‌گرداند. مرحلهٔ فعلی دوباره «ثبت» می‌شود و ثبت‌کننده با «اصلاح و ارسال مجدد» آن را از تأیید مدیر واحد دوباره شروع می‌کند." },
     render() {
       return frame("سارا محمدی", "ثبت‌کننده", `
         ${overviewRibbon(0)}
