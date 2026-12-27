@@ -9,11 +9,11 @@
       rel="stylesheet"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     />
-    <link rel="stylesheet" href="style.css?v=pilot-15-user-rules" />
+    <link rel="stylesheet" href="style.css?v=pilot-16-visual" />
     <link rel="stylesheet" href="dashboard-soft.css?v=pilot-07B1" />
     <link rel="stylesheet" href="header-nav.css?v=pilot-07F" />
-    <link rel="stylesheet" href="workflow-view.css?v=pilot-15-user-rules" />
-    <link rel="stylesheet" href="guide-tour.css?v=pilot-15-user-rules" />
+    <link rel="stylesheet" href="workflow-view.css?v=pilot-16-visual" />
+    <link rel="stylesheet" href="guide-tour.css?v=pilot-16-visual" />
   </head>
   <body data-auth="locked">
     <main id="loginView" class="login-layout">
@@ -55,7 +55,7 @@
             ورود به سامانه
           </button>
         </form>
-        <p class="login-help">رمز عبور را فراموش کرده‌اید؟ از مدیر سیستم بخواهید آن را در بخش «کاربران» تغییر دهد. اگر خودتان مدیر سیستم هستید، از مسئول سرور بخواهید رمز را با فرمان <bdi dir="ltr">node --env-file=private/api.env backend/reset-user-password.mjs</bdi> بازنشانی کند.</p>
+        <p class="login-help">رمز عبور را فراموش کرده‌اید؟ اگر کاربر عادی هستید، از مدیر سیستم بخواهید آن را در بخش «کاربران» تغییر دهد. در صورت فراموشی رمز عبور مدیر سیستم، برای بازیابی دسترسی با مسئول سرور تماس بگیرید.</p>
         <div class="login-theme">
           <label for="loginTheme">ظاهر</label
           ><select id="loginTheme" onchange="setTheme(this.value)">
@@ -513,8 +513,8 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <div id="toastRoot"></div>
     <script src="pickers.js?v=14050723-mysql"></script>
-    <script src="app.js?v=pilot-15-user-rules"></script>
-    <script src="workflow.js?v=pilot-15-user-rules"></script>
+    <script src="app.js?v=pilot-16-visual"></script>
+    <script src="workflow.js?v=pilot-16-visual"></script>
     <script src="guide-tour.js?v=pilot-14-guide-once"></script>
   </body>
 </html>

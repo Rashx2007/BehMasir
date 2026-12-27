@@ -1350,7 +1350,7 @@ async function submitVehicleRestore() {
   if (!pending || currentUser?.role !== "admin") return;
   const reason = document.getElementById("fleetRestoreReason").value.trim();
   if ([...reason].length < 5) {
-    showToast("warning", "دلیل روشن، حداقل ۵ نویسه، وارد کنید.");
+    showToast("warning", "دلیل تغییر، حداقل ۵ نویسه، وارد کنید.");
     return;
   }
   await fleetWrite(
@@ -2823,7 +2823,7 @@ function renderUnitsPanel() {
     return;
   }
   el.innerHTML = `<div class="section-heading"><div><span class="eyebrow">ساختار سازمانی</span><h2>واحدهای درخواست‌کننده</h2><p>واحدها می‌توانند مستقل باشند یا زیرمجموعهٔ واحد دیگر قرار بگیرند. هر کاربر فقط واحدهایی را می‌بیند که برای او مشخص شده است. مدیریت واحدها به مجوز جداگانه نیاز دارد.</p></div></div>
-  ${currentUser?.role === "admin" ? '<div class="admin-reminder" role="note"><strong>مدیر سیستم:</strong> برای اختصاص نقش و مجوز به کاربران، ابتدا نقش هر کاربر را در بخش «کاربران» تعیین کنید؛ سپس مجوزهای گردش درخواست (ثبت، تأیید واحد، تأیید ناوگان و تخصیص) را در بخش «گردش درخواست» ← دکمهٔ «تعریف مجوز / تأییدکننده» تعریف کنید.</div>' : ""}
+  ${currentUser?.role === "admin" ? '<div class="admin-reminder" role="note"><strong>مدیر سیستم:</strong> برای اختصاص نقش و مجوز به کاربران، ابتدا نقش هر کاربر را در بخش «کاربران» تعیین کنید؛ سپس مجوزهای گردش درخواست (ثبت، تأیید مدیر واحد، تأیید مسئول ناوگان و تخصیص) را در بخش «گردش درخواست» ← دکمهٔ «تعریف مجوز / تأییدکننده» تعریف کنید.</div>' : ""}
   <div class="management-card"><form class="unit-create-form" onsubmit="event.preventDefault();addUnit()">
   <div class="form-group"><label for="newUnitName">نام واحد جدید</label><input id="newUnitName" type="text" maxlength="100" required></div>
   <div class="form-group"><label for="newUnitParent">واحد بالادست</label><select id="newUnitParent">${unitParentOptions()}</select></div>
@@ -2917,7 +2917,7 @@ function openUserForm(id) {
       const disable = value === "dispatcher" && occupied;
       return `<option value="${value}" ${u.role === value ? "selected" : ""} ${disable ? "disabled" : ""}>${label}${value === "admin" && occupied ? " (جایگزینی مدیر فعلی)" : ""}</option>`;
     })
-    .join("")}</select><small id="uf_adminReplace" hidden style="display:block;font-size:12.5px;line-height:1.7;color:var(--primary-dark);background:var(--surface-soft,#f5faf9);border:1px solid var(--border,#d6e4e1);border-radius:8px;padding:6px 9px"></small><small id="uf_roleHelp" style="font-size:13px;line-height:1.6;color:var(--text-muted)">فقط یک مدیر سیستم فعال و یک مسئول ناوگان فعال می‌تواند وجود داشته باشد. انتخاب «مدیر سیستم» برای کاربر دیگر، مدیر فعال فعلی را غیرفعال و جایگزین می‌کند. برای «مسئول ناوگان»، ابتدا کاربر فعال آن نقش را غیرفعال کنید.</small></div>
+    .join("")}</select><small id="uf_adminReplace" hidden style="display:block;font-size:12.5px;line-height:1.7;color:var(--primary-dark);background:var(--surface-soft,#f5faf9);border:1px solid var(--border,#d6e4e1);border-radius:8px;padding:6px 9px"></small><small id="uf_roleHelp" style="font-size:13px;line-height:1.6;color:var(--text-muted)">فقط یک مدیر سیستم فعال و یک مسئول ناوگان فعال می‌تواند وجود داشته باشد. مدیر فعال نمی‌تواند نقش خود را تغییر دهد یا حساب خود را غیرفعال کند؛ برای تغییر نقش او، مدیر فعال باید در همین بخش نقش «مدیر سیستم» را به کاربر فعال دیگری بدهد تا جایگزینی خودکار انجام شود. کاربران دیگر به این بخش دسترسی ندارند. برای «مسئول ناوگان»، ابتدا کاربر فعال آن نقش را غیرفعال کنید.</small></div>
   <div class="form-group"><label for="uf_password">${id ? "رمز جدید؛ خالی یعنی بدون تغییر" : "رمز عبور؛ حداقل ۸ نویسه، شامل حرف بزرگ و کوچک انگلیسی، رقم و علامت خاص"}</label><input id="uf_password" type="password" oninput="this.setCustomValidity('')" autocomplete="new-password" minlength="8" maxlength="128" ${id ? "" : "required"}></div>
   <div class="form-group full" id="uf_unitWrap"><label for="uf_unit">واحد درخواست‌کننده</label><select id="uf_unit">${requesterUnits.map((unit) => `<option value="${esc(unit)}" ${u.unit === unit ? "selected" : ""}>${esc(unit)}</option>`).join("")}</select></div>
   <fieldset class="form-group full" id="uf_vehicleWrap"><legend>خودروهای تخصیص‌یافته به راننده</legend><div class="assignment-grid">${vehicles.map((v) => `<label><input type="checkbox" name="uf_vehicle" value="${v.id}" ${u.vehicleIds?.includes(v.id) ? "checked" : ""}>${esc(v.name)}</label>`).join("")}</div></fieldset>
@@ -3072,7 +3072,7 @@ function renderAdminSetupBanner() {
   if (!target) return;
   const banner = document.createElement("aside");
   banner.className = "guide-banner admin-setup-banner";
-  banner.innerHTML = `<div><strong>یادآوری مدیر سیستم — پیش از شروع درخواست‌ها</strong><p>گردش درخواست هنوز فعال نشده است. به بخش «گردش درخواست» بروید و دکمهٔ «تعریف مجوز / تأییدکننده» را کامل کنید؛ با تکمیل مجوزهای ثبت، تأیید واحد، تأیید ناوگان و تخصیص، گردش خودکار فعال می‌شود. برای تغییر دستی بخش‌ها، پنجرهٔ «فعال‌سازی و بخش‌های ناوگان» در همان بخش است.</p></div><div class="guide-actions"><button onclick="switchTab('workflow')">رفتن به گردش درخواست</button></div>`;
+  banner.innerHTML = `<div><strong>یادآوری مدیر سیستم — پیش از شروع درخواست‌ها</strong><p>گردش درخواست هنوز فعال نشده است. به بخش «گردش درخواست» بروید و دکمهٔ «تعریف مجوز / تأییدکننده» را کامل کنید؛ با تکمیل مجوزهای ثبت، تأیید مدیر واحد، تأیید مسئول ناوگان و تخصیص، گردش خودکار فعال می‌شود. برای تغییر دستی بخش‌ها، پنجرهٔ «فعال‌سازی و بخش‌های ناوگان» در همان بخش است.</p></div><div class="guide-actions"><button onclick="switchTab('workflow')">رفتن به گردش درخواست</button></div>`;
   target.prepend(banner);
 }
 function maybeRemindAdminSetup() {
@@ -3247,7 +3247,7 @@ function openPreferences() {
         `<button type="button" class="theme-choice" data-theme-choice="${value}" aria-pressed="${theme === value}" onclick="setTheme('${value}')"><span class="theme-preview theme-preview-${value}" aria-hidden="true"></span><strong>${label}</strong><span class="theme-selected" aria-hidden="true">✓</span></button>`,
     )
     .join("")}</div></section>
-  <section id="settingsPanel-password" class="settings-stack settings-panel" role="tabpanel" aria-labelledby="settingsTab-password" hidden><h3>تغییر رمز حساب</h3><form class="settings-stack" onsubmit="event.preventDefault();changeOwnPassword()"><label for="ownOldPassword">رمز فعلی</label><input type="password" id="ownOldPassword" autocomplete="current-password" required><label for="ownNewPassword">رمز جدید؛ حداقل ۸ نویسه، شامل حرف بزرگ و کوچک انگلیسی، رقم و علامت خاص</label><input type="password" id="ownNewPassword" oninput="this.setCustomValidity('')" autocomplete="new-password" minlength="8" maxlength="128" required><button class="btn-primary" id="ownPasswordButton">ذخیرهٔ رمز</button></form></section>
+  <section id="settingsPanel-password" class="settings-stack settings-panel" role="tabpanel" aria-labelledby="settingsTab-password" hidden><h3>تغییر رمز حساب</h3><p class="settings-note">برای تغییر رمز، رمز فعلی و رمز جدید را وارد کنید. اگر رمز فعلی را فراموش کرده‌اید، با مدیر سیستم تماس بگیرید.</p><form class="settings-stack" onsubmit="event.preventDefault();changeOwnPassword()"><label for="ownOldPassword">رمز فعلی</label><input type="password" id="ownOldPassword" autocomplete="current-password" required><label for="ownNewPassword">رمز جدید؛ حداقل ۸ نویسه، شامل حرف بزرگ و کوچک انگلیسی، رقم و علامت خاص</label><input type="password" id="ownNewPassword" oninput="this.setCustomValidity('')" autocomplete="new-password" minlength="8" maxlength="128" required><button class="btn-primary" id="ownPasswordButton">ذخیرهٔ رمز</button></form></section>
   <section id="settingsPanel-guides" class="settings-stack settings-panel" role="tabpanel" aria-labelledby="settingsTab-guides" hidden><h3>نمایش راهنماها</h3><p class="settings-note">راهنمای هر بخش و راهنمای بستن پنجره را می‌توانید دوباره فعال کنید.</p><button type="button" class="btn-secondary" onclick="resetGuides()">بازنمایش همهٔ راهنماها</button><button type="button" class="btn-secondary" onclick="closeModal();showSectionGuide()">راهنمای بخش فعلی</button><button type="button" class="btn-secondary" onclick="restoreModalCloseHelp()">بازنمایش راهنمای بستن پنجره</button></section>
   </div></section></div>`;
 }

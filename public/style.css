@@ -3565,3 +3565,147 @@ label[for="fleetEmergencyReason"] {
     }
   }
 }
+
+/* ─── Design system: info panels, notices and shared states ─── */
+.info-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 13px 15px;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+  border-inline-start: 4px solid var(--primary);
+  border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 8%, var(--card)), color-mix(in srgb, var(--primary) 4%, var(--card)));
+  color: var(--text);
+  font-size: .88rem;
+  line-height: 1.85;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 6%, transparent);
+}
+.info-box.full { grid-column: 1 / -1; }
+.info-box-icon {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  margin-top: 2px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--primary) 14%, var(--card));
+  color: var(--primary);
+  font-size: .82rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.info-box-text { min-width: 0; flex: 1; }
+.info-box-text > :first-child { margin-top: 0; }
+.info-box-text > :last-child { margin-bottom: 0; }
+.info-box-text strong { color: color-mix(in srgb, var(--primary-dark) 72%, var(--text)); }
+.info-box--warning {
+  border-color: color-mix(in srgb, var(--warning) 28%, var(--border));
+  border-inline-start-color: var(--warning);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--warning) 9%, var(--card)), color-mix(in srgb, var(--warning) 4%, var(--card)));
+}
+.info-box--warning .info-box-icon { background: color-mix(in srgb, var(--warning) 16%, var(--card)); color: var(--warning); }
+.info-box--warning .info-box-text strong { color: color-mix(in srgb, var(--warning) 76%, var(--text)); }
+.info-box--danger {
+  border-color: color-mix(in srgb, var(--danger) 28%, var(--border));
+  border-inline-start-color: var(--danger);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--danger) 9%, var(--card)), color-mix(in srgb, var(--danger) 4%, var(--card)));
+}
+.info-box--danger .info-box-icon { background: color-mix(in srgb, var(--danger) 16%, var(--card)); color: var(--danger); }
+.info-box--danger .info-box-text strong { color: color-mix(in srgb, var(--danger) 76%, var(--text)); }
+.info-box--success {
+  border-color: color-mix(in srgb, var(--success) 28%, var(--border));
+  border-inline-start-color: var(--success);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--success) 9%, var(--card)), color-mix(in srgb, var(--success) 4%, var(--card)));
+}
+.info-box--success .info-box-icon { background: color-mix(in srgb, var(--success) 16%, var(--card)); color: var(--success); }
+
+.admin-reminder {
+  display: flex;
+  gap: 12px;
+  padding: 15px 17px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
+  border-inline-start: 4px solid var(--primary);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 8%, var(--card)), color-mix(in srgb, var(--primary) 4%, var(--card)));
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 6%, transparent);
+  line-height: 1.9;
+}
+.settings-note, .form-note {
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+  border-inline-start: 3px solid color-mix(in srgb, var(--primary) 65%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+  color: var(--text);
+  font-size: .86rem;
+  line-height: 1.85;
+}
+.login-help {
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--primary);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+  color: var(--text-muted);
+  line-height: 1.85;
+}
+.alert {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid currentColor;
+  padding: 12px 15px;
+  align-items: flex-start;
+  line-height: 1.8;
+}
+.alert-error {
+  background: color-mix(in srgb, var(--danger) 10%, var(--card));
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 26%, var(--border));
+}
+.alert-success {
+  background: color-mix(in srgb, var(--success) 10%, var(--card));
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 26%, var(--border));
+}
+[data-theme="dark"] .alert-error { background: var(--danger-surface); color: var(--danger); border-color: var(--border); }
+[data-theme="dark"] .alert-success { background: var(--success-surface); color: var(--success); border-color: var(--border); }
+.map-hint, .option-map-hint {
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid color-mix(in srgb, var(--primary) 70%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary) 4%, var(--card));
+  line-height: 1.85;
+}
+[data-theme="dark"] .info-box { box-shadow: none; }
+[data-theme="dark"] .info-box-text strong { color: color-mix(in srgb, var(--primary) 84%, white); }
+[data-theme="dark"] .info-box--warning .info-box-text strong { color: var(--warning); }
+[data-theme="dark"] .info-box--danger .info-box-text strong { color: var(--danger); }
+
+/* Shared interactive states */
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible,
+.quiet-button:focus-visible,
+.tab-btn:focus-visible,
+.modal-close:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  outline-offset: 2px;
+}
+.quiet-button {
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .1s ease;
+}
+.quiet-button:hover {
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+}
+.quiet-button:active { transform: translateY(1px); }
+.btn-secondary { transition: background-color .16s ease, border-color .16s ease; }
+.btn-secondary:hover { background: color-mix(in srgb, var(--primary) 6%, var(--card)); border-color: color-mix(in srgb, var(--primary) 36%, var(--border)); }
+@media (max-width: 640px) {
+  .admin-reminder, .info-box { padding: 12px 13px; }
+}

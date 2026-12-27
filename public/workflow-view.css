@@ -223,3 +223,92 @@
 @media (prefers-reduced-motion: reduce) {
   .wf-flow-step { transition: none; }
 }
+.wf-needs-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary) 4%, var(--card));
+}
+.wf-needs-fieldset legend { padding: 0 6px; color: var(--text); font-weight: 700; }
+.wf-need-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; }
+.wf-dialog select:disabled { opacity: .65; cursor: not-allowed; }
+@media (max-width: 600px) {
+  .wf-need-grid { grid-template-columns: 1fr; }
+}
+
+/* Workflow summaries, progress banner and info blocks */
+.wf-dialog .modal-body { gap: 14px; align-items: start; }
+.wf-dialog .info-box { margin: 0; }
+.wf-dialog .modal-body > p.full {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--border));
+  border-inline-start: 3px solid color-mix(in srgb, var(--primary) 70%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+  color: var(--text);
+  font-size: .88rem;
+  line-height: 1.85;
+}
+.wf-summary {
+  margin: 12px 0 4px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+  border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 7%, var(--card)), color-mix(in srgb, var(--primary) 3%, var(--card)));
+  display: grid;
+  gap: 10px;
+}
+.wf-summary--modal { margin: 0; }
+.wf-summary-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.wf-summary-id { color: color-mix(in srgb, var(--primary-dark) 74%, var(--text)); font-size: .9rem; font-weight: 800; }
+.wf-summary-route { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--text); font-size: 1rem; font-weight: 700; line-height: 1.7; }
+.wf-summary-arrow { color: var(--primary); font-weight: 800; }
+.wf-summary-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px 14px; margin: 0; }
+.wf-summary-meta > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.wf-summary-meta dt { color: var(--text-muted); font-size: .7rem; font-weight: 600; }
+.wf-summary-meta dd { margin: 0; color: var(--text); font-size: .84rem; font-weight: 600; line-height: 1.65; overflow-wrap: anywhere; }
+.wf-summary-needs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 9%, var(--card)); border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--card)); font-size: .84rem; }
+.wf-summary-needs span { color: var(--text-muted); font-size: .74rem; }
+.wf-summary-needs strong { color: color-mix(in srgb, var(--primary-dark) 74%, var(--text)); }
+.wf-summary-desc { margin: 0; color: var(--text-muted); font-size: .82rem; line-height: 1.8; overflow-wrap: anywhere; }
+
+.wf-progress {
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--border));
+  border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 5%, var(--card)), var(--bg));
+  display: grid;
+  gap: 10px;
+}
+.wf-progress.is-stopped { border-style: dashed; }
+.wf-progress-head { margin-bottom: 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border)); border-inline-start: 4px solid var(--primary); border-radius: 12px; background: color-mix(in srgb, var(--primary) 7%, var(--card)); color: color-mix(in srgb, var(--primary-dark) 75%, var(--text)); font-size: .86rem; font-weight: 700; }
+.wf-progress-caption { display: inline-flex; align-items: center; gap: 8px; }
+.wf-progress-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 16%, transparent); }
+.wf-pending { display: flex; align-items: flex-start; gap: 9px; margin: 0; padding: 10px 12px; border-inline-start: 3px solid var(--primary); border-radius: 11px; background: color-mix(in srgb, var(--primary) 8%, var(--card)); color: var(--text); font-size: .84rem; line-height: 1.8; }
+.wf-pending-icon { flex: 0 0 20px; width: 20px; height: 20px; margin-top: 2px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--primary) 14%, var(--card)); color: var(--primary); font-size: .68rem; font-weight: 800; }
+.wf-decision-reason { margin: 12px 0; }
+.wf-decision-reason p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wf-decision-reason strong { display: block; }
+.wf-setup-note { display: flex; align-items: flex-start; gap: 12px; padding: 15px 17px; border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border)); border-inline-start: 4px solid var(--primary); border-radius: 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 8%, var(--card)), color-mix(in srgb, var(--primary) 4%, var(--card))); }
+.wf-setup-body { min-width: 0; flex: 1; }
+.wf-setup-body p { margin: 4px 0 0; line-height: 1.85; }
+.wf-flow-notes p { border-radius: 12px; background: color-mix(in srgb, var(--primary) 4%, var(--card)); transition: border-color .16s ease, background-color .16s ease; }
+.wf-flow-notes p:hover { border-color: color-mix(in srgb, var(--primary) 34%, var(--border)); background: color-mix(in srgb, var(--primary) 7%, var(--card)); }
+.wf-outcome { border-radius: 12px; transition: border-color .16s ease, transform .16s ease; }
+.wf-outcome:hover { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); transform: translateY(-1px); }
+[data-theme="dark"] .wf-summary,
+[data-theme="dark"] .wf-progress,
+[data-theme="dark"] .wf-setup-note { background: color-mix(in srgb, var(--primary) 6%, var(--card)); }
+[data-theme="dark"] .wf-summary-needs strong,
+[data-theme="dark"] .wf-summary-id,
+[data-theme="dark"] .wf-progress-head { color: var(--primary); }
+@media (max-width: 520px) {
+  .wf-summary { padding: 12px; }
+  .wf-summary-route { font-size: .92rem; }
+  .wf-summary-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wf-progress { padding: 10px; gap: 8px; }
+}
