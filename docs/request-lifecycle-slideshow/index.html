@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مسیر یک درخواست — صفحات کاربران (نمایشی)</title>
+<title>مسیر یک درخواست — صفحات کاربران (فرضی)</title>
 <style>
 @font-face { font-family: Vazirmatn; src: url(fonts/Vazirmatn-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: Vazirmatn; src: url(fonts/Vazirmatn-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
@@ -157,11 +157,13 @@ function overviewRibbon(active) {
   return `<ol class="ribbon overview" aria-label="مراحل گردش درخواست">${items}</ol>`;
 }
 
+const USERNAMES = { "سارا محمدی": "sara", "مهدی رضایی": "mehdi", "نگار کریمی": "negar", "رضا فراهانی": "reza", "امیر نادری": "amir", "حسن مرادی": "hasan" };
 function frame(user, role, inner, opts = {}) {
+  const username = USERNAMES[user] || "";
   return `<div class="slide-inner">
     <header class="app-header">
-      <div class="brand"><span class="logo">ب</span><div><strong>سامانه مدیریت ناوگان خودروها</strong><small>بهمسیر · داده‌های نمایشی</small></div></div>
-      <div class="user-chip"><span class="avatar">${user.charAt(0)}</span><div><strong>${user}</strong><small>${role}</small></div><span class="exit">خروج</span></div>
+      <div class="brand"><span class="logo">ب</span><div><strong>سامانه مدیریت ناوگان خودروها</strong><small>بهمسیر · داده‌های فرضی</small></div></div>
+      <div class="user-chip"><span class="avatar">${user.charAt(0)}</span><div><strong>${user}${username ? ` (${username})` : ""}</strong><small>${role}</small></div><span class="exit">خروج</span></div>
     </header>
     <main class="screen">
       <div class="panel-head">
@@ -199,12 +201,12 @@ const base = {
 
 const slides = [
   {
-    caption: { label: "ارائهٔ نمایشی", title: "مسیر یک درخواست از ثبت تا پایان", text: "صفحه‌های کاربران فرضی از ثبت‌کننده تا راننده، همراه با سه حالت پایانی. همهٔ نام‌ها و داده‌ها نمایشی هستند." },
+    caption: { label: "ارائهٔ فرضی", title: "مسیر یک درخواست از ثبت تا پایان", text: "صفحه‌های کاربران فرضی از ثبت‌کننده تا راننده، همراه با سه حالت پایانی. همهٔ نام‌ها و داده‌ها فرضی هستند." },
     render() {
       return `<div class="slide-inner">
         <header class="app-header">
-          <div class="brand"><span class="logo">ب</span><div><strong>سامانه مدیریت ناوگان خودروها</strong><small>بهمسیر · داده‌های نمایشی</small></div></div>
-          <div class="user-chip"><div><strong>پروندهٔ نمایشی ۱۰۱</strong><small>از ثبت تا انجام مأموریت</small></div></div>
+          <div class="brand"><span class="logo">ب</span><div><strong>سامانه مدیریت ناوگان خودروها</strong><small>بهمسیر · داده‌های فرضی</small></div></div>
+          <div class="user-chip"><div><strong>پروندهٔ فرضی ۱۰۱</strong><small>از ثبت تا انجام مأموریت</small></div></div>
         </header>
         <main class="screen">
           <div class="cover">
@@ -215,7 +217,7 @@ const slides = [
               <div class="cover-card"><strong>۲ — بازگشت برای اصلاح</strong><span>تأییدکننده دلیل را می‌نویسد؛ ثبت‌کننده اصلاح می‌کند و پرونده از تأیید واحد دوباره شروع می‌شود.</span></div>
               <div class="cover-card"><strong>۳ — رد یا لغو</strong><span>پرونده بسته می‌شود و مسیر ادامه پیدا نمی‌کند.</span></div>
             </div>
-            <p class="cover-note">این صفحه‌ها نمایشی هستند و از روی رابط واقعی سامانه ساخته شده‌اند؛ هیچ دادهٔ واقعی کاربران در آن‌ها نیست.</p>
+            <p class="cover-note">این صفحه‌ها فرضی هستند و از روی رابط واقعی سامانه ساخته شده‌اند؛ هیچ دادهٔ واقعی کاربران در آن‌ها نیست.</p>
           </div>
         </main>
       </div>`;

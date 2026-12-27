@@ -2213,7 +2213,7 @@ select {
   gap: 8px;
 }
 .user-chip {
-  max-width: 260px;
+  max-width: 360px;
   font-size: 14px;
 }
 .header-nav {
@@ -3318,12 +3318,12 @@ input[type="checkbox"] {
   }
   .header-actions .user-chip {
     min-width: 0;
-    max-width: 220px;
+    max-width: 320px;
     flex: 0 1 auto;
   }
   #currentUserLabel {
     min-width: 0;
-    max-width: 160px;
+    max-width: 240px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

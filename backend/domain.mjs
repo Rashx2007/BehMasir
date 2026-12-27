@@ -310,6 +310,160 @@ async function requestAllowed(db, u, r) {
     ).length > 0
   );
 }
+export async function saveUser(db, u, id, b, { clientIp = null } = {}) {
+  admin(u);
+  let prev = null;
+  if (id) {
+    prev = await resource(db, "users", id);
+    version(prev, b);
+  }
+  const name = text(b.name, 80),
+    username = text(b.username, 32).toLowerCase();
+  if (!/^[a-z0-9_.-]{3,32}$/.test(username))
+    fail(422, "نام کاربری معتبر نیست.");
+  const role = choice(b.role, [
+      "admin",
+      "dispatcher",
+      "requester",
+      "driver",
+      "unit_manager",
+    ]),
+    active = bool(b.active);
+  if (Number(id) === u.id && (!active || role !== "admin"))
+    fail(409, "نقش مدیریتی حساب فعلی باید حفظ شود.");
+  if (
+    prev?.role_code === "admin" &&
+    (!active || role !== "admin") &&
+    (
+      await rows(
+        db,
+        "SELECT id FROM users WHERE active=1 AND role_code='admin' AND id<>?",
+        [prev.id],
+      )
+    ).length === 0
+  )
+    fail(409, "آخرین مدیر فعال باید حفظ شود.");
+  let replacedAdminIds = [];
+  if (active && ["admin", "dispatcher"].includes(role)) {
+    const other = await rows(
+      db,
+      "SELECT id FROM users WHERE active=1 AND role_code=? AND id<>? ORDER BY id",
+      [role, prev?.id || 0],
+    );
+    if (other.length) {
+      if (role === "dispatcher")
+        fail(
+          409,
+          "فقط یک مسئول ناوگان فعال می‌تواند وجود داشته باشد؛ ابتدا مسئول ناوگان فعال فعلی را غیرفعال کنید.",
+        );
+      // تعیین مدیر جدید به‌صورت اتمی جایگزین مدیر فعال فعلی می‌شود تا تحویل نقش مدیر ممکن باشد.
+      replacedAdminIds = other.map((x) => x.id);
+    }
+  }
+  if (prev?.role_code === "unit_manager" && role !== "unit_manager")
+    fail(
+      409,
+      "تبدیل نقش مدیر واحد از این فرم مجاز نیست؛ ابتدا انتساب‌ها و مجوزهای او را بررسی کنید.",
+    );
+  let unitId = null;
+  if (["requester", "unit_manager"].includes(role)) {
+    const unit = (
+      await rows(
+        db,
+        "SELECT id FROM units WHERE name=? AND deleted_at IS NULL",
+        [text(b.unit)],
+      )
+    )[0];
+    if (!unit) fail(422, "واحد معتبر نیست.");
+    unitId = unit.id;
+  }
+  if (prev && prev.unit_id !== unitId) {
+    const [schema] = await rows(db, 'SELECT MAX(version) version FROM schema_migrations');
+    const priorScopes = await rows(db, 'SELECT id FROM unit_role_assignments WHERE user_id=? AND active=1 LIMIT 1', [prev.id]);
+    const workflowScopes = Number(schema.version) >= 5 ? await rows(db, 'SELECT id FROM workflow_grants WHERE user_id=? AND active=1 LIMIT 1', [prev.id]) : [];
+    if (priorScopes.length || workflowScopes.length) fail(409, 'پیش از تغییر واحد کاربر، انتساب‌ها و مجوزهای فعال او باید بررسی و تعیین تکلیف شوند.');
+  }
+  const ids =
+    role === "driver"
+      ? Array.from(
+          new Set(
+            (Array.isArray(b.vehicleIds) ? b.vehicleIds : []).map((x) =>
+              integer(x),
+            ),
+          ),
+        )
+      : [];
+  if (role === "driver" && ids.length === 0)
+    fail(422, "حداقل یک خودرو انتخاب کنید.");
+  if (ids.length > 100) fail(422, "تعداد خودرو زیاد است.");
+  for (const v of ids)
+    if (
+      !(
+        await rows(
+          db,
+          "SELECT id FROM vehicles WHERE id=? AND deleted_at IS NULL",
+          [v],
+        )
+      ).length
+    )
+      fail(422, "خودرو معتبر نیست.");
+  const ph = b.password
+    ? await passwordHash(b.password)
+    : prev?.password_hash;
+  if (!ph) fail(422, "رمز اولیه لازم است.");
+  let userId = prev?.id;
+  if (prev)
+    await rows(
+      db,
+      "UPDATE users SET name=?,username=?,role_code=?,unit_id=?,active=?,password_hash=?,version=version+1,auth_version=auth_version+1 WHERE id=?",
+      [name, username, role, unitId, active ? 1 : 0, ph, userId],
+    );
+  else {
+    const r = await rows(
+      db,
+      "INSERT INTO users(name,username,role_code,unit_id,active,password_hash) VALUES (?,?,?,?,?,?)",
+      [name, username, role, unitId, active ? 1 : 0, ph],
+    );
+    userId = r.insertId;
+  }
+  if (replacedAdminIds.length) {
+    await rows(
+      db,
+      `UPDATE users SET active=0,version=version+1,auth_version=auth_version+1 WHERE id IN (${replacedAdminIds.map(() => "?").join(",")})`,
+      replacedAdminIds,
+    );
+    for (const oldId of replacedAdminIds)
+      await endUserSessions(db, {
+        userId: oldId,
+        actorId: u.id,
+        ip: clientIp,
+        reason: "admin_replaced",
+      });
+  }
+  if (prev)
+    await endUserSessions(db, {
+      userId,
+      actorId: u.id,
+      ip: clientIp,
+      reason: "account_updated",
+    });
+  await rows(db, "DELETE FROM user_vehicles WHERE user_id=?", [userId]);
+  for (const v of ids)
+    await rows(db, "INSERT INTO user_vehicles VALUES (?,?)", [userId, v]);
+  // سوابق تحویل‌شده راننده حفظ می‌شود؛ مأموریت باز با تخصیص جدید تطبیق داده می‌شود.
+  await rows(
+    db,
+    "DELETE rd FROM request_drivers rd JOIN transport_requests r ON r.id=rd.request_id WHERE rd.user_id=? AND r.status IN ('scheduled','enroute')",
+    [userId],
+  );
+  if (active && role === "driver")
+    await rows(
+      db,
+      "INSERT IGNORE INTO request_drivers(request_id,user_id) SELECT r.id,? FROM transport_requests r JOIN user_vehicles uv ON uv.vehicle_id=r.vehicle_id WHERE uv.user_id=? AND r.status IN ('scheduled','enroute')",
+      [userId, userId],
+    );
+  return { ok: true, id: userId };
+}
 export async function mutate(u, method, path, b, key, clientIp = null) {
   return transaction(async (db) => {
     // مجوز در همان تراکنش دوباره بررسی می‌شود؛ نقش ارسال‌شده از مرورگر قابل اعتماد نیست.
@@ -689,157 +843,7 @@ export async function mutate(u, method, path, b, key, clientIp = null) {
       admin(u);
       if (!((method === "POST" && !id) || (method === "PUT" && id)))
         fail(404, "عملیات نامعتبر است.");
-      let prev = null;
-      if (id) {
-        prev = await resource(db, "users", id);
-        version(prev, b);
-      }
-      const name = text(b.name, 80),
-        username = text(b.username, 32).toLowerCase();
-      if (!/^[a-z0-9_.-]{3,32}$/.test(username))
-        fail(422, "نام کاربری معتبر نیست.");
-      const role = choice(b.role, [
-          "admin",
-          "dispatcher",
-          "requester",
-          "driver",
-          "unit_manager",
-        ]),
-        active = bool(b.active);
-      if (Number(id) === u.id && (!active || role !== "admin"))
-        fail(409, "نقش مدیریتی حساب فعلی باید حفظ شود.");
-      if (
-        prev?.role_code === "admin" &&
-        (!active || role !== "admin") &&
-        (
-          await rows(
-            db,
-            "SELECT id FROM users WHERE active=1 AND role_code='admin' AND id<>?",
-            [prev.id],
-          )
-        ).length === 0
-      )
-        fail(409, "آخرین مدیر فعال باید حفظ شود.");
-      let replacedAdminIds = [];
-      if (active && ["admin", "dispatcher"].includes(role)) {
-        const other = await rows(
-          db,
-          "SELECT id FROM users WHERE active=1 AND role_code=? AND id<>? ORDER BY id",
-          [role, prev?.id || 0],
-        );
-        if (other.length) {
-          if (role === "dispatcher")
-            fail(
-              409,
-              "فقط یک مسئول ناوگان فعال می‌تواند وجود داشته باشد؛ ابتدا مسئول ناوگان فعال فعلی را غیرفعال کنید.",
-            );
-          // تعیین مدیر جدید به‌صورت اتمی جایگزین مدیر فعال فعلی می‌شود تا تحویل نقش مدیر ممکن باشد.
-          replacedAdminIds = other.map((x) => x.id);
-        }
-      }
-      if (prev?.role_code === "unit_manager" && role !== "unit_manager")
-        fail(
-          409,
-          "تبدیل نقش مدیر واحد از این فرم مجاز نیست؛ ابتدا انتساب‌ها و مجوزهای او را بررسی کنید.",
-        );
-      let unitId = null;
-      if (["requester", "unit_manager"].includes(role)) {
-        const unit = (
-          await rows(
-            db,
-            "SELECT id FROM units WHERE name=? AND deleted_at IS NULL",
-            [text(b.unit)],
-          )
-        )[0];
-        if (!unit) fail(422, "واحد معتبر نیست.");
-        unitId = unit.id;
-      }
-      if (prev && prev.unit_id !== unitId) {
-        const [schema] = await rows(db, 'SELECT MAX(version) version FROM schema_migrations');
-        const priorScopes = await rows(db, 'SELECT id FROM unit_role_assignments WHERE user_id=? AND active=1 LIMIT 1', [prev.id]);
-        const workflowScopes = Number(schema.version) >= 5 ? await rows(db, 'SELECT id FROM workflow_grants WHERE user_id=? AND active=1 LIMIT 1', [prev.id]) : [];
-        if (priorScopes.length || workflowScopes.length) fail(409, 'پیش از تغییر واحد کاربر، انتساب‌ها و مجوزهای فعال او باید بررسی و تعیین تکلیف شوند.');
-      }
-      const ids =
-        role === "driver"
-          ? Array.from(
-              new Set(
-                (Array.isArray(b.vehicleIds) ? b.vehicleIds : []).map((x) =>
-                  integer(x),
-                ),
-              ),
-            )
-          : [];
-      if (role === "driver" && ids.length === 0)
-        fail(422, "حداقل یک خودرو انتخاب کنید.");
-      if (ids.length > 100) fail(422, "تعداد خودرو زیاد است.");
-      for (const v of ids)
-        if (
-          !(
-            await rows(
-              db,
-              "SELECT id FROM vehicles WHERE id=? AND deleted_at IS NULL",
-              [v],
-            )
-          ).length
-        )
-          fail(422, "خودرو معتبر نیست.");
-      const ph = b.password
-        ? await passwordHash(b.password)
-        : prev?.password_hash;
-      if (!ph) fail(422, "رمز اولیه لازم است.");
-      let userId = prev?.id;
-      if (prev)
-        await rows(
-          db,
-          "UPDATE users SET name=?,username=?,role_code=?,unit_id=?,active=?,password_hash=?,version=version+1,auth_version=auth_version+1 WHERE id=?",
-          [name, username, role, unitId, active ? 1 : 0, ph, userId],
-        );
-      else {
-        const r = await rows(
-          db,
-          "INSERT INTO users(name,username,role_code,unit_id,active,password_hash) VALUES (?,?,?,?,?,?)",
-          [name, username, role, unitId, active ? 1 : 0, ph],
-        );
-        userId = r.insertId;
-      }
-      if (replacedAdminIds.length) {
-        await rows(
-          db,
-          `UPDATE users SET active=0,version=version+1,auth_version=auth_version+1 WHERE id IN (${replacedAdminIds.map(() => "?").join(",")})`,
-          replacedAdminIds,
-        );
-        for (const oldId of replacedAdminIds)
-          await endUserSessions(db, {
-            userId: oldId,
-            actorId: u.id,
-            ip: clientIp,
-            reason: "admin_replaced",
-          });
-      }
-      if (prev)
-        await endUserSessions(db, {
-          userId,
-          actorId: u.id,
-          ip: clientIp,
-          reason: "account_updated",
-        });
-      await rows(db, "DELETE FROM user_vehicles WHERE user_id=?", [userId]);
-      for (const v of ids)
-        await rows(db, "INSERT INTO user_vehicles VALUES (?,?)", [userId, v]);
-      // سوابق تحویل‌شده راننده حفظ می‌شود؛ مأموریت باز با تخصیص جدید تطبیق داده می‌شود.
-      await rows(
-        db,
-        "DELETE rd FROM request_drivers rd JOIN transport_requests r ON r.id=rd.request_id WHERE rd.user_id=? AND r.status IN ('scheduled','enroute')",
-        [userId],
-      );
-      if (active && role === "driver")
-        await rows(
-          db,
-          "INSERT IGNORE INTO request_drivers(request_id,user_id) SELECT r.id,? FROM transport_requests r JOIN user_vehicles uv ON uv.vehicle_id=r.vehicle_id WHERE uv.user_id=? AND r.status IN ('scheduled','enroute')",
-          [userId, userId],
-        );
-      response.id = userId;
+      response = await saveUser(db, u, id, b, { clientIp });
     } else fail(404, "مسیر پیدا نشد.");
     await audit(
       db,

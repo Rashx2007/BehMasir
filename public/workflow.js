@@ -34,6 +34,13 @@ function wfStageIndex(r){
   default:return -1;
  }
 }
+function wfHolder(r){
+ const role=r?.pendingRole||'';
+ const users=Array.isArray(r?.pendingUsers)?r.pendingUsers:[];
+ let who=users.map(u=>`${u.name||''}${u.username?` (${u.username})`:''}`.trim()).filter(Boolean).join('، ');
+ if(!who&&r?.pendingName)who=`${r.pendingName}${r.pendingUsername?` (${r.pendingUsername})`:''}`;
+ return [role,who].filter(Boolean).join(' — ');
+}
 function wfStateTone(r){
  if(r.state==='scheduled'){
   if(r.progress==='delivered')return 'done';
@@ -53,6 +60,10 @@ function wfProgressBar(r){
  const progressLabel=r.state==='scheduled'&&r.progress?({scheduled:'زمان‌بندی‌شده',enroute:'در حال اجرا',delivered:'انجام‌شده',cancelled:'لغوشده'})[r.progress]:null;
  const stateLabel=progressLabel||WF_STATE[r.state]||r.state;
  const caption=stopped?`مسیر متوقف شد — ${stateLabel}`:`مرحلهٔ فعلی: ${WF_STAGES[idx]}${progressLabel?` (${progressLabel})`:''}`;
+ const missionDone=r.state==='delivered'||(r.state==='scheduled'&&r.progress==='delivered');
+ const missionCancelled=r.progress==='cancelled'||r.state==='cancelled';
+ const pendingHolder=wfHolder(r);
+ const pendingLine=r.pendingRole?`<p class="wf-pending"><strong>الان در کارتابل: ${esc(pendingHolder)}</strong></p>`:(missionDone?'<p class="wf-pending">مأموریت انجام شد و پرونده بسته است.</p>':r.state==='rejected'?'<p class="wf-pending">پرونده رد نهایی شد و بسته است.</p>':missionCancelled?'<p class="wf-pending">پرونده لغو شد و بسته است.</p>':'');
  const items=WF_STAGES.map((label,i)=>{
   const cls=['wf-flow-step','wf-stage-'+(i+1)];
   if(stopped||i>idx)cls.push('is-future');
@@ -60,7 +71,7 @@ function wfProgressBar(r){
   else cls.push('is-current','is-tone-'+tone);
   return `<li class="${cls.join(' ')}"${i===idx?' aria-current="step"':''}><span class="wf-flow-number" aria-hidden="true">${faNum(i+1)}</span><span class="wf-flow-label">${label}</span></li>`;
  }).join('');
-   return `<div class="wf-progress${stopped?' is-stopped':''}" data-tour="wf-progress" role="group" aria-label="${esc(caption)}"><div class="wf-progress-head"><span>${esc(caption)}</span><span class="wf-state-chip tone-${tone}">${esc(stateLabel)}</span></div><ol class="wf-flow-steps wf-flow-steps--compact" aria-label="مراحل گردش درخواست">${items}</ol></div>`;
+   return `<div class="wf-progress${stopped?' is-stopped':''}" data-tour="wf-progress" role="group" aria-label="${esc(caption)}"><div class="wf-progress-head"><span>${esc(caption)}</span><span class="wf-state-chip tone-${tone}">${esc(stateLabel)}</span></div>${pendingLine}<ol class="wf-flow-steps wf-flow-steps--compact" aria-label="مراحل گردش درخواست">${items}</ol></div>`;
 }
 function wfFlowIntro(items=[]){
  const counts=new Array(WF_STAGES.length).fill(0);
@@ -109,9 +120,9 @@ function wfOpenAction(id,action){
  const r=workflowData?.items.find(r=>r.id===id);if(!r||!r.actions.includes(action)||!Object.hasOwn(WF_ACTION,action))return;
  if(['edit','resubmit'].includes(action)){wfOpenRequest(id,action);return}
  let body=`<p class="full"><strong>پروندهٔ ${faNum(id)}</strong> — ${esc(r.origin)} ← ${esc(r.destination)}<br>بهره‌بردار: ${esc(r.beneficiary)} · ${esc(formatRouteDate(r.date))} ${esc(String(r.time).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]))}</p>`;
- if(action==='unit_approve'||action==='fleet_approve')body+='<p class="full">این تأیید مربوط به نسخهٔ فعلی اطلاعات است؛ تغییر اطلاعات اصلی به بررسی دوباره نیاز دارد.</p>';
+ if(action==='unit_approve'||action==='fleet_approve')body+='<p class="full">این تأیید مربوط به اطلاعات فعلی درخواست است. اگر اطلاعات اصلی درخواست بعداً تغییر کند، باید دوباره بررسی شود.</p>';
  if(action==='fleet_approve')body+=`<div class="form-group full"><label for="wfOwnership">مسیر تخصیص</label><select id="wfOwnership">${workflowData.settings.org?'<option value="org">دولتی</option>':''}${workflowData.settings.contractor?'<option value="contractor">پیمان‌کار</option>':''}</select></div>`;
- if(action==='dispatch')body+=`<div class="form-group full"><label for="wfVehicle">خودرو (${r.ownership==='org'?'دولتی':'پیمان‌کار'})</label><select id="wfVehicle" required onchange="wfDrivers()">${wfOptions(workflowData.vehicles.filter(v=>v.ownership===r.ownership&&v.status==='ok'),null,v=>v.name+' — '+v.plate)}</select></div><div class="form-group full"><label for="wfDriver">رانندهٔ فعال مرتبط با خودرو</label><select id="wfDriver" required></select></div><p class="full">ظرفیت و شیفت خودرو و نبود مأموریت متعارض راننده هنگام ثبت دوباره بررسی می‌شوند.</p>`;
+ if(action==='dispatch')body+=`<div class="form-group full"><label for="wfVehicle">خودرو (${r.ownership==='org'?'دولتی':'پیمان‌کار'})</label><select id="wfVehicle" required onchange="wfDrivers()">${wfOptions(workflowData.vehicles.filter(v=>v.ownership===r.ownership&&v.status==='ok'),null,v=>v.name+' — '+v.plate)}</select></div><div class="form-group full"><label for="wfDriver">رانندهٔ فعال مرتبط با خودرو</label><select id="wfDriver" required></select></div><p class="full">پیش از ثبت، سامانه دوباره بررسی می‌کند که خودرو ظرفیت و شیفت آزاد داشته باشد و راننده در آن زمان مأموریت دیگری نداشته باشد.</p>`;
  if(['return','reject','dispatch_return','cancel'].includes(action))body+=wfReason();
  if(action==='reject')body+='<p class="full">رد نهایی پرونده را می‌بندد؛ برای اقدام دوباره باید درخواست جدیدی ثبت شود.</p>';
  wfModal(WF_ACTION[action],body,`wfSaveAction(${id},'${action}')`,WF_ACTION[action]);if(action==='dispatch')wfDrivers();
@@ -150,20 +161,22 @@ function wfStageToast(path,result){
  const r=workflowData?.items?.find(x=>x.id===id)||null;
  const head=r?`پروندهٔ ${faNum(id)} (${r.origin} ← ${r.destination}، ${formatRouteDate(r.date)} ساعت ${wfFaTime(r.time)})`:`پروندهٔ ${faNum(id)}`;
  let next='انجام شد.';
+ const grants=Array.isArray(workflowData?.permissions)?workflowData.permissions:[];
+ const canDispatch=grants.some(g=>g.active!==false&&g.capability==='workflow.dispatch.'+(r?.ownership||'org'));
  if(action==='create'){
-  next=r?.state==='awaiting_approver'?'در انتظار تعیین تأییدکننده است؛ لطفاً به مدیر سیستم اطلاع دهید تا تأییدکنندهٔ واحد را تعیین کند.':'برای تأیید به مرحلهٔ تأیید واحد رفت. برای پیگیری به تأییدکنندهٔ واحد مراجعه کنید.';
+  next=r?.state==='awaiting_approver'?`در انتظار تعیین تأییدکننده است؛ لطفاً به ${wfHolder(r)||'مدیر سیستم'} اطلاع دهید تا تأییدکنندهٔ واحد را تعیین کند.`:`برای تأیید به مرحلهٔ تأیید واحد رفت. برای پیگیری، به ${wfHolder(r)||'تأییدکنندهٔ واحد'} مراجعه کنید.`;
  } else if(action==='unit_approve'){
-  next='تأیید واحد ثبت شد. مرحلهٔ بعد تأیید ناوگان است؛ برای پیگیری به تأییدکنندهٔ ناوگان مراجعه کنید.';
+  next=`تأیید واحد ثبت شد. مرحلهٔ بعد، تأیید ناوگان است؛ برای پیگیری، به ${wfHolder(r)||'تأییدکنندهٔ ناوگان'} مراجعه کنید.`;
  } else if(action==='fleet_approve'){
-  next='تأیید ناوگان ثبت شد. مرحلهٔ بعد تخصیص خودرو و راننده است؛ برای پیگیری به مسئول ناوگان مراجعه کنید.';
+  next=canDispatch?`تأیید ناوگان ثبت شد. پرونده در کارتابل ${wfHolder(r)||'مسئول تخصیص'} است؛ خودرو و راننده را تخصیص دهید.`:`تأیید ناوگان ثبت شد. مرحلهٔ بعد، تخصیص خودرو و راننده است؛ برای پیگیری، به ${wfHolder(r)||'مسئول تخصیص'} مراجعه کنید.`;
  } else if(action==='dispatch'){
-  next='خودرو و راننده تخصیص یافت. مرحلهٔ بعد شروع مأموریت توسط راننده است.';
+  next=`خودرو و راننده تخصیص یافت. مرحلهٔ بعد، شروع مأموریت توسط ${wfHolder(r)||'راننده'} است.`;
  } else if(action==='return'){
-  next='برای اصلاح بازگردانده شد. ثبت‌کننده باید اصلاح و دوباره ارسال کند.';
+  next=`برای اصلاح بازگردانده شد. پرونده در کارتابل ${wfHolder(r)||'ثبت‌کننده'} است؛ ثبت‌کننده باید اصلاح و دوباره ارسال کند.`;
  } else if(action==='dispatch_return'){
-  next='به مرحلهٔ تأیید ناوگان برگشت؛ برای پیگیری به تأییدکنندهٔ ناوگان مراجعه کنید.';
+  next=`به مرحلهٔ تأیید ناوگان برگشت؛ برای پیگیری، به ${wfHolder(r)||'تأییدکنندهٔ ناوگان'} مراجعه کنید.`;
  } else if(action==='resubmit'||action==='edit'){
-  next='اصلاح شد و دوباره برای تأیید واحد ارسال شد؛ برای پیگیری به تأییدکنندهٔ واحد مراجعه کنید.';
+  next=`اصلاح شد و دوباره برای تأیید واحد ارسال شد؛ برای پیگیری، به ${wfHolder(r)||'تأییدکنندهٔ واحد'} مراجعه کنید.`;
  } else if(action==='reject'){next='رد نهایی شد و پرونده بسته شد.';}
  else if(action==='cancel'){next='لغو شد.';}
  return `${head} — ${next}`;

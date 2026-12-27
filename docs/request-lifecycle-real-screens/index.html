@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مسیر یک درخواست — تصاویر واقعی سامانه</title>
+<title>گردش درخواست و تأییدها — راهنمای مدیر سیستم</title>
 <style>
 @font-face { font-family: Vazirmatn; src: url(fonts/Vazirmatn-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: Vazirmatn; src: url(fonts/Vazirmatn-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
 :root {
   --primary: #0f766e; --primary-dark: #115e59; --text: #173a35; --muted: #486760;
-  --border: #d6e4e1; --bg: #eef7f5; --card: #ffffff; --soft: #f5faf9;
+  --border: #d6e4e1; --bg: #eef7f5; --card: #ffffff; --soft: #f5faf9; --warn: #b45309;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -20,11 +20,12 @@ body {
 }
 .stage { width: min(100%, calc((100vh - 190px) * 1.6 + 0px), 1440px); }
 .slide { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-.shot {
-  display: block; width: 100%; height: auto; border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--primary) 35%, #1c3d39);
+.deck {
+  width: 100%; aspect-ratio: 16 / 10; container-type: inline-size; overflow: hidden;
+  border-radius: 16px; border: 1px solid color-mix(in srgb, var(--primary) 35%, #1c3d39);
   box-shadow: 0 22px 60px rgba(0, 0, 0, .38); background: #fff;
 }
+.shot { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .caption {
   display: flex; align-items: center; gap: 14px; background: var(--card);
   border: 1px solid var(--border); border-inline-start: 4px solid var(--primary);
@@ -36,6 +37,8 @@ body {
 }
 .caption strong { display: block; font-size: 14px; line-height: 1.65; }
 .caption p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.7; }
+.caption .cap-note { margin-top: 3px; font-size: 11px; color: var(--primary-dark); }
+.caption .cap-note:empty { display: none; }
 .controls {
   position: fixed; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center;
   align-items: center; gap: 10px; padding: 0 16px; z-index: 10;
@@ -52,8 +55,100 @@ body {
 body.plain { background: var(--bg); padding: 0; justify-content: flex-start; }
 body.plain .controls { display: none; }
 body.plain .stage { width: 1440px; max-width: none; }
-body.plain .shot { border-radius: 0; border: 0; box-shadow: none; }
+body.plain .deck { border-radius: 0; border: 0; box-shadow: none; }
 body.plain .caption { display: none; }
+
+/* text slides mirror the PowerPoint layout */
+.text-slide {
+  width: 100%; height: 100%; padding: 3.2cqw 4.2cqw 2.4cqw; display: flex; flex-direction: column;
+  gap: 2cqw; background:
+    radial-gradient(circle at 92% 8%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 32%),
+    linear-gradient(135deg, #f8fcfb 0%, #e8f5f2 100%);
+  font-size: 1.38cqw; line-height: 1.8; overflow: hidden;
+}
+.brandbar { display: flex; align-items: center; justify-content: space-between; gap: 1.4cqw; flex: 0 0 auto; }
+.brand { display: flex; align-items: center; gap: .8cqw; }
+.logo {
+  width: 3.2cqw; height: 3.2cqw; border-radius: .9cqw; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff;
+  font-weight: 700; font-size: 1.5cqw; box-shadow: 0 .5cqw 1.3cqw color-mix(in srgb, var(--primary) 28%, transparent);
+}
+.brand strong { display: block; font-size: 1.15cqw; line-height: 1.5; }
+.brand small { display: block; color: var(--muted); font-size: .84cqw; }
+.pill {
+  flex: 0 0 auto; font-size: .86cqw; font-weight: 700; color: var(--primary-dark);
+  background: color-mix(in srgb, var(--primary) 12%, #fff); border: 1px solid color-mix(in srgb, var(--primary) 24%, #fff);
+  border-radius: 999px; padding: .35cqw 1cqw; white-space: nowrap;
+}
+.slide-head { flex: 0 0 auto; }
+.slide-head h2 { margin: 0; font-size: 2.55cqw; line-height: 1.45; color: var(--text); }
+.slide-head p { margin: .35cqw 0 0; color: var(--muted); font-size: 1.08cqw; }
+.rule { height: .18cqw; width: 8cqw; border-radius: 99px; background: var(--primary); margin-top: .7cqw; opacity: .85; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6cqw; flex: 1; min-height: 0; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4cqw; flex: 1; min-height: 0; }
+.stack { display: flex; flex-direction: column; gap: 1.1cqw; flex: 1; min-height: 0; }
+.card {
+  background: color-mix(in srgb, #fff 92%, var(--bg)); border: 1px solid var(--border);
+  border-radius: 1.1cqw; padding: 1.25cqw 1.45cqw; box-shadow: 0 .45cqw 1.2cqw rgba(15, 23, 42, .05);
+}
+.card.accent { border-color: color-mix(in srgb, var(--primary) 32%, var(--border)); background: color-mix(in srgb, var(--primary) 6%, #fff); }
+.card h3 { margin: 0 0 .55cqw; font-size: 1.35cqw; line-height: 1.55; color: var(--primary-dark); }
+.card p { margin: 0; font-size: 1.12cqw; line-height: 1.85; color: var(--text); }
+.card ul { margin: 0; padding-inline-start: 1.2cqw; display: grid; gap: .55cqw; }
+.card li { font-size: 1.1cqw; line-height: 1.72; color: var(--text); }
+.card li::marker { color: var(--primary); }
+.note {
+  flex: 0 0 auto; background: color-mix(in srgb, var(--primary) 8%, #fff);
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+  border-inline-start: .35cqw solid var(--primary); border-radius: .9cqw;
+  padding: .85cqw 1.2cqw; font-size: 1.05cqw; line-height: 1.75; color: var(--text);
+}
+.footer {
+  margin-top: auto; flex: 0 0 auto; display: flex; justify-content: space-between; gap: 1cqw;
+  color: var(--muted); font-size: .82cqw; border-top: 1px solid var(--border); padding-top: .65cqw;
+}
+.cover { justify-content: space-between; padding-top: 4cqw; padding-bottom: 3cqw; }
+.cover-main { display: flex; flex-direction: column; gap: 1.1cqw; align-items: flex-start; }
+.eyebrow {
+  font-size: 1.15cqw; font-weight: 700; color: var(--primary-dark);
+  background: color-mix(in srgb, var(--primary) 13%, #fff); border-radius: 999px; padding: .45cqw 1.15cqw;
+}
+.cover h1 { margin: 0; font-size: 4.4cqw; line-height: 1.35; letter-spacing: -.02em; }
+.cover .lead { margin: 0; font-size: 1.65cqw; color: var(--muted); }
+.cover .muted { margin: 0; font-size: .98cqw; color: var(--muted); line-height: 1.85; }
+.ribbon { list-style: none; margin: .8cqw 0 .2cqw; padding: 0; display: flex; gap: .55cqw; width: 100%; direction: rtl; }
+.ribbon li {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: .45cqw; min-height: 4.2cqw;
+  padding: .5cqw .8cqw; font-size: 1cqw; font-weight: 700; text-align: center; line-height: 1.45;
+  background: color-mix(in srgb, var(--primary) calc(7% + var(--i) * 3%), #fff);
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border)); border-radius: .85cqw;
+  color: color-mix(in srgb, var(--primary-dark) 72%, var(--text));
+}
+.ribbon .num {
+  flex: 0 0 2cqw; width: 2cqw; height: 2cqw; border-radius: 50%; display: grid; place-items: center;
+  background: #fff; border: 1px solid color-mix(in srgb, var(--primary) 30%, #fff); color: var(--primary);
+  font-size: .86cqw;
+}
+.code {
+  display: block; direction: ltr; text-align: left; font-family: Vazirmatn, Tahoma, sans-serif;
+  font-size: 1.02cqw; background: #0d2b28; color: #e6fffb; border-radius: .75cqw;
+  padding: .8cqw 1cqw; margin: .55cqw 0; white-space: nowrap; overflow-x: auto;
+}
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: .5cqw; }
+.checklist li {
+  display: flex; gap: .55cqw; align-items: flex-start; font-size: 1.08cqw; line-height: 1.65;
+}
+.checklist li::before {
+  content: "☐"; flex: 0 0 auto; color: var(--primary); font-size: 1.2cqw; line-height: 1.5;
+}
+.files p { margin: 0 0 .35cqw; font-size: 1cqw; line-height: 1.65; color: var(--text); overflow-wrap: anywhere; }
+.files code { direction: ltr; unicode-bidi: embed; font-family: Vazirmatn, Tahoma, sans-serif; color: var(--primary-dark); }
+.outcomes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2cqw; }
+.outcome { background: #fff; border: 1px solid var(--border); border-radius: 1cqw; padding: 1cqw 1.15cqw; }
+.outcome strong { display: block; margin-bottom: .35cqw; color: var(--primary-dark); font-size: 1.16cqw; }
+.outcome span { display: block; font-size: .98cqw; line-height: 1.7; color: var(--text); }
+.small-list { display: grid; gap: .45cqw; }
+.compact h3 { margin-bottom: .35cqw; }
 @media (max-width: 640px) {
   body { padding: 10px 10px 84px; }
   .caption { flex-direction: column; align-items: flex-start; gap: 6px; }
@@ -64,12 +159,13 @@ body.plain .caption { display: none; }
 <body>
 <main class="stage">
   <figure class="slide" aria-live="polite">
-    <img id="shot" class="shot" alt="" />
+    <div id="deck" class="deck"></div>
     <figcaption class="caption">
       <span id="capStep" class="cap-step"></span>
       <div>
         <strong id="capTitle"></strong>
         <p id="capText"></p>
+        <p id="capNote" class="cap-note"></p>
       </div>
     </figcaption>
   </figure>
@@ -81,45 +177,370 @@ body.plain .caption { display: none; }
   <button id="auto" type="button">پخش خودکار</button>
 </nav>
 <script>
-const slides = [
-  { step: "گام ۱ — راهنما", title: "راهنمای مسیر درخواست، خودکار در اولین ورود", text: "پس از ساخت کاربر یا به‌روزرسانی، راهنمای مسیر درخواست یک‌بار برای هر کاربر باز می‌شود. برای دیدن دوباره، دکمهٔ «راهنما» در بالای صفحه را بزنید." },
-  { step: "گام ۲ — شروع", title: "بخش گردش درخواست", text: "دکمهٔ «ثبت درخواست جدید» را بزنید. نوار پنج‌مرحله‌ای بالای صفحه، جای فعلی پرونده را نشان می‌دهد." },
-  { step: "گام ۳ — ثبت", title: "پر کردن فرم درخواست", text: "واحد، بهره‌بردار، مبدأ، مقصد، تاریخ، ساعت و شرح نیاز را وارد کنید. خودرو و راننده بعد از تأییدها تعیین می‌شوند." },
-  { step: "گام ۴ — پس از ثبت", title: "پیام مرحلهٔ بعد", text: "بعد از ثبت، پیام نشان می‌دهد پرونده در انتظار تأیید واحد است و برای پیگیری باید به تأییدکنندهٔ واحد مراجعه کنید." },
-  { step: "گام ۵ — تأیید واحد", title: "تأییدکنندهٔ واحد", text: "مدیر واحد پرونده را در فهرست می‌بیند و با دکمهٔ «تأیید واحد» آن را تأیید می‌کند. اگر ایرادی باشد، می‌تواند برای اصلاح برگرداند." },
-  { step: "گام ۶ — پس از تأیید واحد", title: "راهنمای پیگیری", text: "تأیید واحد ثبت شد. پیام مرحلهٔ بعد می‌گوید با تأییدکنندهٔ ناوگان پیگیری کنید." },
-  { step: "گام ۷ — تأیید ناوگان", title: "تأییدکنندهٔ ناوگان", text: "مسئول ناوگان مسیر تخصیص (دولتی یا پیمان‌کار) را انتخاب و پرونده را تأیید می‌کند." },
-  { step: "گام ۸ — مسیر تخصیص", title: "انتخاب مسیر تخصیص", text: "برای خودروهای دولتی گزینهٔ «دولتی» و برای خودروهای قراردادی گزینهٔ «پیمان‌کار» را انتخاب کنید." },
-  { step: "گام ۹ — تخصیص", title: "انتخاب خودرو و راننده", text: "خودروی آماده و رانندهٔ فعالِ مرتبط با همان خودرو را انتخاب کنید. ظرفیت و تداخل مأموریت هنگام ثبت بررسی می‌شود." },
-  { step: "گام ۱۰ — پس از تخصیص", title: "پیگیری با راننده", text: "خودرو و راننده تخصیص یافت. مرحلهٔ بعد، شروع مأموریت توسط راننده است." },
-  { step: "گام ۱۱ — راننده", title: "شروع مأموریت", text: "رانندهٔ تخصیص‌یافته مأموریت را در بخش «درخواست‌های من» می‌بیند و دکمهٔ «شروع مأموریت» را می‌زند." },
-  { step: "گام ۱۲ — در حال اجرا", title: "در مسیر", text: "پس از شروع، وضعیت پرونده «در حال اجرا» می‌شود و پیام راهنما می‌گوید پس از رسیدن، «پایان مأموریت» را بزنید." },
-  { step: "گام ۱۳ — پایان مأموریت", title: "انجام شد", text: "با ثبت پایان مأموریت، وضعیت پرونده «انجام‌شده» می‌شود و پیام راهنما ثبت در سوابق را اعلام می‌کند." },
-  { step: "گام ۱۴ — پایان", title: "پروندهٔ انجام‌شده", text: "ثبت‌کننده وضعیت نهایی و مرحلهٔ طی‌شده را در کارت پرونده می‌بیند. پروندهٔ بسته‌شده دیگر تأیید جدید ندارد." },
-  { step: "مدیر سیستم", title: "تنظیمات بخش‌ها", text: "غیرفعال‌کردن بخش دارای مأموریت ناتمام یا درخواست منتظر تخصیص ممکن نیست؛ فعال‌سازی دستی مجوز «تنظیم بخش‌های ناوگان» یا نقش مدیر سیستم و دلیل روشن می‌خواهد و فعال‌سازی خودکار اولیه پس از تکمیل مجوزها انجام می‌شود." },
-  { step: "مدیر سیستم", title: "یادآوری محل تعیین نقش و مجوز", text: "در بخش کاربران، یادآوری پررنگ محل تعیین نقش و مجوز دیده می‌شود. نقش از همین بخش و مجوزهای گردش از بخش «گردش درخواست» تعیین می‌شود." },
-  { step: "مدیر سیستم", title: "یک مدیر و یک مسئول ناوگان فعال", text: "برای مدیر سیستم و مسئول ناوگان فقط یک حساب فعال پذیرفته می‌شود؛ گزینهٔ «مسئول ناوگان» اشغال‌شده غیرفعال است. انتخاب «مدیر سیستم» برای کاربر دیگر، مدیر فعال فعلی را غیرفعال و جایگزین می‌کند." },
-];
 const FA = ["۰","۱","۲","۳","۴","۵","۶","۷","۸","۹"];
 const faNum = (n) => String(n).replace(/\d/g, (d) => FA[Number(d)]);
+const brandBar = `<div class="brandbar"><div class="brand"><span class="logo">ب</span><div><strong>سامانه مدیریت ناوگان خودروها</strong><small>بهمسیر · مدیریت هوشمند حمل و نقل</small></div></div><span class="pill">داده‌های فرضی</span></div>`;
+const slideFooter = (n) => `<div class="footer"><span>سامانه مدیریت ناوگان خودروها | راهنمای گردش درخواست و تأییدها</span><span>اسلاید ${faNum(n)}</span></div>`;
+const head = (title, subtitle) => `<div class="slide-head"><h2>${title}</h2><p>${subtitle}</p><div class="rule"></div></div>`;
+const imageNote = "کادر دور نام کاربر در بالای تصویر، نام و نام کاربری او را نشان می‌دهد.";
+
+const slides = [
+  {
+    kind: "text",
+    step: "ارائه",
+    title: "گردش درخواست و تأییدها — راهنمای کاربر مدیر سیستم",
+    text: "از ثبت درخواست تا پایان مأموریت، همراه با نقش‌ها، قواعد، فعال‌سازی، بازنشانی رمز، مسیرهای استثنا و چک‌لیست مدیر سیستم. داده‌های این ارائه فرضی است.",
+    html: `<section class="text-slide cover">
+      ${brandBar}
+      <div class="cover-main">
+        <span class="eyebrow">راهنمای کاربر مدیر سیستم · نسخهٔ آموزشی</span>
+        <h1>گردش درخواست و تأییدها</h1>
+        <p class="lead">از ثبت درخواست تا پایان مأموریت</p>
+        <ol class="ribbon">
+          <li style="--i:0"><span class="num">۱</span>ثبت</li>
+          <li style="--i:1"><span class="num">۲</span>تأیید واحد</li>
+          <li style="--i:2"><span class="num">۳</span>تأیید ناوگان</li>
+          <li style="--i:3"><span class="num">۴</span>تخصیص</li>
+          <li style="--i:4"><span class="num">۵</span>اجرا و پایان مأموریت</li>
+        </ol>
+        <p class="muted">سامانه مدیریت ناوگان خودروها (بهمسیر)<br>این ارائه با داده‌های فرضی ساخته شده است و شامل دادهٔ واقعی کاربران نیست. تصاویر، واقعی و از خود سامانه هستند.</p>
+      </div>
+      <div class="footer"><span>نسخهٔ آموزشی</span><span>پروندهٔ فرضی — از ثبت تا انجام مأموریت</span></div>
+    </section>`
+  },
+  {
+    kind: "text",
+    step: "قواعد",
+    title: "نقش‌ها و قواعد کلیدی",
+    text: "هر نقش چه کاری انجام می‌دهد و چه چیزهایی همیشه برقرار است.",
+    html: `<section class="text-slide">
+      ${brandBar}
+      ${head("نقش‌ها و قواعد کلیدی", "هر نقش چه کاری انجام می‌دهد و چه چیزهایی همیشه برقرار است")}
+      <div class="grid2">
+        <div class="card accent">
+          <h3>نقش‌ها در گردش درخواست</h3>
+          <ul>
+            <li>ثبت‌کننده: درخواست را ثبت می‌کند و در صورت بازگشت، آن را اصلاح و دوباره ارسال می‌کند.</li>
+            <li>بهره‌بردار: شخصی که جابه‌جایی برای او انجام می‌شود؛ باید کاربر فعال همان واحد باشد.</li>
+            <li>تأییدکنندهٔ واحد: مستقل از ثبت‌کننده و بهره‌بردار؛ مجوز «تأیید اولیهٔ واحد» دارد.</li>
+            <li>تأیید ناوگان: مسیر دولتی یا پیمان‌کار را تعیین و درخواست را تأیید می‌کند.</li>
+            <li>تخصیص‌دهنده: خودرو و راننده را انتخاب و مأموریت را زمان‌بندی می‌کند.</li>
+            <li>راننده: مأموریت را شروع و پس از رسیدن پایان می‌دهد.</li>
+            <li>مدیر سیستم: کاربران، نقش‌ها، مجوزها و بخش‌های ناوگان را مدیریت می‌کند.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>قواعد ثابت</h3>
+          <ul>
+            <li>خودتأییدی ممنوع است؛ ثبت‌کننده و بهره‌بردار نمی‌توانند همان درخواست را تأیید کنند.</li>
+            <li>تا پیش از تخصیص، خودرو یا ظرفیتی رزرو نمی‌شود.</li>
+            <li>نقش سازمانی به‌تنهایی مجوز تأیید نمی‌دهد؛ مجوز گردش جداگانه تعریف می‌شود.</li>
+            <li>تغییر اطلاعات اصلی، تأییدهای قبلی را بی‌اعتبار می‌کند و مسیر از تأیید واحد آغاز می‌شود.</li>
+            <li>فقط یک مدیر سیستم و یک مسئول ناوگان فعال مجاز است.</li>
+            <li>نام و نام کاربری فرد در نوار بالا، کنار نقش او دیده می‌شود.</li>
+            <li>روی کارت هر پرونده، وضعیت فعلی و نام کسی که پرونده الان در کارتابل او است نوشته می‌شود.</li>
+            <li>در هر لحظه فقط یک پیام کوتاه روی صفحه دیده می‌شود.</li>
+          </ul>
+        </div>
+      </div>
+      ${slideFooter(2)}
+    </section>`
+  },
+  {
+    kind: "text",
+    step: "فعال‌سازی",
+    title: "فعال‌سازی گردش و بخش‌های ناوگان",
+    text: "مجوز فعال‌سازی، فعال‌سازی خودکار و محدودیت غیرفعال‌کردن بخش‌ها.",
+    html: `<section class="text-slide">
+      ${brandBar}
+      ${head("فعال‌سازی گردش و بخش‌های ناوگان", "مجوز فعال‌سازی، فعال‌سازی خودکار و محدودیت غیرفعال‌کردن بخش‌ها")}
+      <div class="stack">
+        <div class="card accent">
+          <h3>فعال‌سازی خودکار گردش</h3>
+          <p>با تعریف مجوزهای ثبت، تأیید واحد، تأیید ناوگان و تخصیص، گردش تأیید خودکار فعال می‌شود. پس از فعال‌سازی، ثبت مستقیمِ بدون تأیید در بخش قدیمی بسته می‌شود و تاریخچهٔ قبلی حفظ می‌شود.</p>
+        </div>
+        <div class="card">
+          <h3>مجوز این تنظیمات</h3>
+          <p>فعال‌سازی یا غیرفعال‌سازی دستی بخش‌ها نیازمند مجوز «تنظیم بخش‌های ناوگان» یا نقش «مدیر سیستم» و ثبت دلیل روشن است. فعال‌سازی خودکار اولیه پس از تکمیل مجوزهای ثبت، تأیید واحد، تأیید ناوگان و تخصیص انجام می‌شود.</p>
+        </div>
+        <div class="card">
+          <h3>محدودیت بخش‌ها</h3>
+          <p>اگر در هر یک از بخش‌های خودروهای دولتی و یا خودروهای غیردولتی مأموریت ناتمام یا درخواست منتظر تخصیص خودرویی وجود داشته باشد، نمی‌توان آن بخش را غیرفعال کرد. همچنین در صورت غیرفعال‌بودن هر یک از این بخش‌ها، فعال‌سازی آن‌ها نیازمند مجوز و ذکر دلیل روشن است.</p>
+        </div>
+        <div class="note">پنجرهٔ «فعال‌سازی گردش و بخش‌های ناوگان» دکمهٔ «راهنمای این بخش» دارد که راهنمای گام‌به‌گام همین تنظیمات را باز می‌کند.</div>
+      </div>
+      ${slideFooter(3)}
+    </section>`
+  },
+  {
+    kind: "image", src: "slides/slide-01.png",
+    step: "گام ۱ — راهنما", title: "راهنمای مسیر درخواست، خودکار در اولین ورود",
+    text: "پس از ساخت کاربر یا به‌روزرسانی، راهنمای مسیر درخواست یک‌بار برای هر کاربر باز می‌شود. برای دیدن دوباره، دکمهٔ «راهنما» در بالای صفحه را بزنید."
+  },
+  {
+    kind: "image", src: "slides/slide-02.png",
+    step: "گام ۲ — شروع", title: "بخش گردش درخواست",
+    text: "دکمهٔ «ثبت درخواست جدید» را بزنید. نوار پنج‌مرحله‌ای بالای صفحه، جای فعلی پرونده را نشان می‌دهد."
+  },
+  {
+    kind: "image", src: "slides/slide-03.png",
+    step: "گام ۳ — ثبت", title: "پر کردن فرم درخواست",
+    text: "واحد، بهره‌بردار، مبدأ، مقصد، تاریخ، ساعت و شرح نیاز را وارد کنید. خودرو و راننده بعد از تأییدها تعیین می‌شوند."
+  },
+  {
+    kind: "image", src: "slides/slide-04.png",
+    step: "گام ۴ — پس از ثبت", title: "پیام مرحلهٔ بعد",
+    text: "بعد از ثبت، پیام نشان می‌دهد پرونده در انتظار تأیید واحد است و نام کاربری تأییدکنندهٔ واحد را هم می‌گوید. فقط یک پیام روی صفحه دیده می‌شود."
+  },
+  {
+    kind: "image", src: "slides/slide-05.png",
+    step: "گام ۵ — تأیید واحد", title: "تأییدکنندهٔ واحد",
+    text: "مدیر واحد پرونده را در فهرست می‌بیند و با دکمهٔ «تأیید واحد» آن را تأیید می‌کند. اگر ایرادی باشد، می‌تواند برای اصلاح برگرداند."
+  },
+  {
+    kind: "image", src: "slides/slide-06.png",
+    step: "گام ۶ — پس از تأیید واحد", title: "راهنمای پیگیری",
+    text: "تأیید واحد ثبت شد. پیام مرحلهٔ بعد نام کاربری تأییدکنندهٔ ناوگان را برای پیگیری نشان می‌دهد."
+  },
+  {
+    kind: "image", src: "slides/slide-07.png",
+    step: "گام ۷ — تأیید ناوگان", title: "تأییدکنندهٔ ناوگان",
+    text: "مسئول ناوگان مسیر تخصیص (دولتی یا پیمان‌کار) را انتخاب و پرونده را تأیید می‌کند."
+  },
+  {
+    kind: "image", src: "slides/slide-08.png",
+    step: "گام ۸ — مسیر تخصیص", title: "انتخاب مسیر تخصیص",
+    text: "برای خودروهای دولتی گزینهٔ «دولتی» و برای خودروهای قراردادی گزینهٔ «پیمان‌کار» را انتخاب کنید."
+  },
+  {
+    kind: "image", src: "slides/slide-09.png",
+    step: "گام ۹ — تخصیص", title: "انتخاب خودرو و راننده",
+    text: "خودروی آماده و رانندهٔ فعالِ مرتبط با همان خودرو را انتخاب کنید. پیش از ثبت، سامانه دوباره بررسی می‌کند که خودرو ظرفیت و شیفت آزاد داشته باشد و راننده مأموریت دیگری نداشته باشد."
+  },
+  {
+    kind: "image", src: "slides/slide-10.png",
+    step: "گام ۱۰ — پس از تخصیص", title: "پیگیری با راننده",
+    text: "خودرو و راننده تخصیص یافت. پیام مرحلهٔ بعد، راننده و نام کاربری او را برای پیگیری نشان می‌دهد."
+  },
+  {
+    kind: "image", src: "slides/slide-11.png",
+    step: "گام ۱۱ — راننده", title: "شروع مأموریت",
+    text: "رانندهٔ تخصیص‌یافته مأموریت را در بخش «درخواست‌های من» می‌بیند و دکمهٔ «شروع مأموریت» را می‌زند."
+  },
+  {
+    kind: "image", src: "slides/slide-12.png",
+    step: "گام ۱۲ — در حال اجرا", title: "در مسیر",
+    text: "پس از شروع، وضعیت پرونده «در حال اجرا» می‌شود و پیام راهنما می‌گوید پس از رسیدن، «پایان مأموریت» را بزنید."
+  },
+  {
+    kind: "image", src: "slides/slide-13.png",
+    step: "گام ۱۳ — پایان مأموریت", title: "انجام شد",
+    text: "با ثبت پایان مأموریت، وضعیت پرونده «انجام‌شده» می‌شود و پیام راهنما ثبت در سوابق را اعلام می‌کند."
+  },
+  {
+    kind: "image", src: "slides/slide-14.png",
+    step: "گام ۱۴ — پایان", title: "پروندهٔ انجام‌شده",
+    text: "ثبت‌کننده وضعیت نهایی و مرحلهٔ طی‌شده را در کارت پرونده می‌بیند. در تمام مرحله‌ها، نام کسی که پرونده در کارتابل او است روی کارت نوشته می‌شود تا بداند برای پیگیری به چه کسی مراجعه کند."
+  },
+  {
+    kind: "image", src: "slides/slide-15.png",
+    step: "مدیر سیستم", title: "تنظیمات بخش‌ها",
+    text: "غیرفعال‌کردن بخش دارای مأموریت ناتمام یا درخواست منتظر تخصیص ممکن نیست؛ فعال‌سازی دستی مجوز «تنظیم بخش‌های ناوگان» یا نقش مدیر سیستم و دلیل روشن می‌خواهد و فعال‌سازی خودکار اولیه پس از تکمیل مجوزها انجام می‌شود."
+  },
+  {
+    kind: "image", src: "slides/slide-16.png",
+    step: "مدیر سیستم", title: "یادآوری محل تعیین نقش و مجوز",
+    text: "در بخش کاربران، یادآوری پررنگ محل تعیین نقش و مجوز دیده می‌شود. نقش از همین بخش و مجوزهای گردش از بخش «گردش درخواست» تعیین می‌شود."
+  },
+  {
+    kind: "image", src: "slides/slide-17.png",
+    step: "مدیر سیستم", title: "یک مدیر و یک مسئول ناوگان فعال",
+    text: "برای مدیر سیستم و مسئول ناوگان فقط یک حساب فعال پذیرفته می‌شود؛ گزینهٔ «مسئول ناوگان» اشغال‌شده غیرفعال است. انتخاب «مدیر سیستم» برای کاربر دیگر، مدیر فعال فعلی را غیرفعال و جایگزین می‌کند."
+  },
+  {
+    kind: "text",
+    step: "مدیر سیستم",
+    title: "یک مدیر و یک مسئول ناوگان فعال",
+    text: "جایگزینی مدیر سیستم و قاعدهٔ حساب فعال مسئول ناوگان.",
+    html: `<section class="text-slide">
+      ${brandBar}
+      ${head("یک مدیر و یک مسئول ناوگان فعال", "جایگزینی مدیر سیستم و قاعدهٔ حساب فعال مسئول ناوگان")}
+      <div class="grid2 compact">
+        <div class="card accent">
+          <h3>مدیر سیستم</h3>
+          <ul>
+            <li>فقط یک حساب فعال با نقش «مدیر سیستم» پذیرفته می‌شود.</li>
+            <li>فقط خود مدیر سیستم می‌تواند نقش «مدیر سیستم» را به کاربر دیگری بدهد. کاربران دیگر، حتی مسئول ناوگان، به این نقش دسترسی ندارند و درخواستشان رد می‌شود.</li>
+            <li>اگر مدیر فعال، نقش «مدیر سیستم» را به کاربر فعال دیگری بدهد، جایگزینی خودکار انجام می‌شود: مدیر قبلی غیرفعال می‌شود، نشست‌های او بسته می‌شود و کاربر جدید جای او را می‌گیرد.</li>
+            <li>مدیر فعال نمی‌تواند نقش خود را تغییر دهد یا حساب خود را غیرفعال کند.</li>
+            <li>حساب غیرفعالِ دارای نقش مدیر، مانع واگذاری نقش به کاربر فعال جدید نیست.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>مسئول ناوگان</h3>
+          <ul>
+            <li>فقط یک حساب فعال با نقش «مسئول ناوگان» پذیرفته می‌شود.</li>
+            <li>اگر این نقش قبلاً به یک حساب فعال داده شده باشد، گزینهٔ «مسئول ناوگان» برای کاربر دیگر غیرفعال است.</li>
+            <li>برای جابه‌جایی این نقش، ابتدا باید نقش حساب فعال فعلی تغییر کند یا آن حساب غیرفعال شود.</li>
+            <li>حساب غیرفعال مانع واگذاری نقش به کاربر فعال جدید نیست.</li>
+            <li>نقش سازمانی «مسئول ناوگان» به‌تنهایی مجوز تأیید یا تخصیص نمی‌دهد؛ این مجوزها در بخش «گردش درخواست» تعریف می‌شوند.</li>
+          </ul>
+        </div>
+      </div>
+      ${slideFooter(21)}
+    </section>`
+  },
+  {
+    kind: "text",
+    step: "مدیر سیستم",
+    title: "بازنشانی رمز عبور",
+    text: "راه معمول از بخش کاربران و فرمان سرور برای فراموشی رمز مدیر سیستم.",
+    html: `<section class="text-slide">
+      ${brandBar}
+      ${head("بازنشانی رمز عبور", "راه معمول از بخش کاربران و فرمان سرور برای فراموشی رمز مدیر سیستم")}
+      <div class="stack">
+        <div class="grid2">
+          <div class="card accent">
+            <h3>راه معمول</h3>
+            <p>مدیر سیستم از بخش «کاربران» وارد «ویرایش کاربر» می‌شود و رمز جدید را وارد می‌کند.<br>رمز باید حداقل ۸ نویسه باشد و حرف بزرگ، حرف کوچک، رقم و نشانه داشته باشد.<br>تغییر رمز، نشست‌های قبلی آن کاربر را می‌بندد.</p>
+          </div>
+          <div class="card">
+            <h3>بازنشانی توسط مدیر سیستم</h3>
+            <p>مدیر سیستم می‌تواند رمز هر کاربر، از جمله خودش، را از بخش کاربران تغییر دهد.<br>اگر رمز فعلی را نمی‌داند، از مسئول سرور بخواهد رمز را با فرمان روبه‌رو بازنشانی کند.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h3>اگر مدیر سیستم رمز خود را فراموش کرد</h3>
+          <p>مسئول سرور در پوشهٔ پروژه روی سرور، این فرمان را اجرا می‌کند:</p>
+          <code class="code">node --env-file=private/api.env backend/reset-user-password.mjs</code>
+          <p>سپس نام کاربری، رمز جدید و تکرار آن را وارد می‌کند و برای تأیید، کلمهٔ «بله» را می‌نویسد. این ابزار رمز را پنهان نگه می‌دارد، سیاست رمز را بررسی می‌کند، نشست‌های قبلی حساب را می‌بندد و رویداد را در گزارش ثبت می‌کند.<br>بازنشانی رمز، نقش و دسترسی‌های حساب را تغییر نمی‌دهد.</p>
+        </div>
+      </div>
+      ${slideFooter(22)}
+    </section>`
+  },
+  {
+    kind: "text",
+    step: "استثناها",
+    title: "مسیرهای استثنا",
+    text: "بازگشت، رد نهایی، لغو و بازگشت از تخصیص.",
+    html: `<section class="text-slide">
+      ${brandBar}
+      ${head("مسیرهای استثنا", "بازگشت، رد نهایی، لغو و بازگشت از تخصیص")}
+      <div class="grid2 compact">
+        <div class="card accent">
+          <h3>بازگرداندن برای اصلاح</h3>
+          <p>پرونده با دلیل به ثبت‌کننده برمی‌گردد. ثبت‌کننده «اصلاح و ارسال مجدد» را می‌زند؛ تأییدهای قبلی بی‌اعتبار و مسیر از تأیید واحد آغاز می‌شود. روی نوار، مرحلهٔ ۱ با رنگ هشدار برجسته است.</p>
+        </div>
+        <div class="card">
+          <h3>رد نهایی</h3>
+          <p>پرونده بسته می‌شود و قابل بازگشایی نیست. برای اقدام دوباره باید درخواست تازه ثبت شود و گردش از مرحلهٔ اول شروع شود. نوار متوقف و کم‌رنگ می‌شود.</p>
+        </div>
+        <div class="card">
+          <h3>لغو درخواست</h3>
+          <p>فقط ثبت‌کننده و با نوشتن دلیل می‌تواند درخواست را لغو کند. پس از لغو، پرونده دیگر در مسیر معمول قابل تغییر نیست. نوار متوقف و کم‌رنگ می‌شود.</p>
+        </div>
+        <div class="card accent">
+          <h3>بازگرداندن به مدیر ناوگان</h3>
+          <p>در مرحلهٔ تخصیص، مسئول تخصیص می‌تواند پرونده را با ذکر دلیل به تأیید ناوگان برگرداند. در این حالت، مسیر تخصیص (دولتی یا پیمان‌کار) و تخصیص قبلی پاک می‌شود و تأییدکنندهٔ ناوگان باید دوباره مسیر را انتخاب و پرونده را تأیید کند.</p>
+        </div>
+      </div>
+      <div class="note">در همهٔ این حالت‌ها، پیام بالای صفحه و کارت پرونده، وضعیت تازه و نام و نام کاربری کسی که پرونده الان در کارتابل او است را نشان می‌دهند.</div>
+      ${slideFooter(23)}
+    </section>`
+  },
+  {
+    kind: "text",
+    step: "راهنما",
+    title: "راهنمای مسیر درخواست و سه حالت پایانی",
+    text: "دکمهٔ «راهنما» در نوار بالا و نمایش خودکار در اولین ورود.",
+    html: `<section class="text-slide">
+      ${brandBar}
+      ${head("راهنمای مسیر درخواست و سه حالت پایانی", "دکمهٔ «راهنما» در نوار بالا و نمایش خودکار در اولین ورود")}
+      <div class="stack">
+        <div class="card accent">
+          <h3>راهنمای مسیر درخواست در نوار بالا</h3>
+          <p>با زدن دکمهٔ «راهنما» در نوار بالا، راهنما گام‌به‌گام باز می‌شود و بخش هدف برجسته و بقیهٔ صفحه کدر می‌شود. در اولین ورود هر کاربر پس از ساخت حساب یا به‌روزرسانی، همین راهنما یک‌بار خودکار باز می‌شود. راهنما فقط بخش‌های در دسترس حساب شما را نشان می‌دهد و با زدن دوبارهٔ دکمهٔ «راهنما» از ابتدا تکرار می‌شود.</p>
+        </div>
+        <div class="outcomes">
+          <div class="outcome"><strong>حالت ۱ — تأیید تا پایان</strong><span>تأیید واحد ← تأیید ناوگان ← تخصیص خودرو و راننده ← شروع و پایان مأموریت توسط راننده. وضعیت پایانی: «انجام‌شده». روی کارت پرونده نوشته می‌شود: «مأموریت انجام شد و پرونده بسته است.»</span></div>
+          <div class="outcome"><strong>حالت ۲ — بازگشت برای اصلاح</strong><span>تأییدکننده با نوشتن دلیل پرونده را برمی‌گرداند؛ مرحلهٔ فعلی دوباره «ثبت» می‌شود. ثبت‌کننده با «اصلاح و ارسال مجدد» و دلیل اصلاح، پرونده را دوباره از تأیید واحد شروع می‌کند.</span></div>
+          <div class="outcome"><strong>حالت ۳ — رد یا لغو کامل</strong><span>«رد نهایی» پرونده را می‌بندد و برای ادامه باید درخواست تازه ثبت شود. ثبت‌کننده هم می‌تواند با دلیل، درخواست را لغو کند. مسیر متوقف‌شده با برچسب وضعیت نشان داده می‌شود و پرونده بسته است.</span></div>
+        </div>
+        <div class="note"><strong>وضعیت روشن برای درخواست‌کننده:</strong> روی کارت هر پرونده، مرحلهٔ فعلی و نام و نام کاربری کسی که پرونده الان در کارتابل او است نوشته می‌شود؛ مثلاً «الان در کارتابل: تأییدکنندهٔ واحد — نگار کریمی (unit_mgr)». پس از پایان کار هم نوشته می‌شود که پرونده بسته است.</div>
+      </div>
+      ${slideFooter(24)}
+    </section>`
+  },
+  {
+    kind: "text",
+    step: "چک‌لیست",
+    title: "چک‌لیست مدیر سیستم",
+    text: "پیش از شروع استفادهٔ واقعی، این موارد را کامل کنید.",
+    html: `<section class="text-slide">
+      ${brandBar}
+      ${head("چک‌لیست مدیر سیستم", "پیش از شروع استفادهٔ واقعی، این موارد را کامل کنید")}
+      <div class="grid2" style="grid-template-columns: 1.25fr .95fr">
+        <div class="card accent">
+          <h3>موارد لازم</h3>
+          <ul class="checklist">
+            <li>واحد سازمانی و زیرواحدها تعریف شده‌اند.</li>
+            <li>کاربران فعال در واحد درست ساخته شده‌اند و نام و نام کاربری آن‌ها درست است.</li>
+            <li>مراکز مبدأ و مقصد ثبت شده‌اند.</li>
+            <li>خودروهای فعال و راننده‌های مرتبط مشخص شده‌اند.</li>
+            <li>مجوزهای ثبت، تأیید واحد، تأیید ناوگان و تخصیص تعریف شده‌اند و گردش خودکار فعال شده است.</li>
+            <li>برای درخواست‌های مدیر، رابطهٔ بالادست مجاز یا هم‌ردهٔ مستقل مجاز تنظیم شده است.</li>
+            <li>یک مدیر سیستم و یک مسئول ناوگان فعال وجود دارد.</li>
+            <li>بخش‌های ناوگان (دولتی / پیمان‌کار) تنظیم شده است.</li>
+            <li>رمز حساب‌ها بررسی و در صورت نیاز بازنشانی شده است.</li>
+            <li>یک پروندهٔ فرضی کامل از ثبت تا پایان مأموریت اجرا شده است.</li>
+          </ul>
+        </div>
+        <div class="stack">
+          <div class="card files">
+            <h3>فایل‌های همراه</h3>
+            <p>راهنمای کامل: <code>workflow-training-system-manager-fa.md</code></p>
+            <p>اسلایدشو: <code>docs/request-lifecycle-slideshow/index.html</code></p>
+            <p>تصاویر واقعی: <code>docs/request-lifecycle-real-screens/index.html</code></p>
+            <p>نسخهٔ مستقل ویندوز: <code>Behmasir-Request-Lifecycle.exe</code></p>
+            <p>نسخهٔ تک‌فایلی HTML: <code>Behmasir-Request-Lifecycle.html</code></p>
+          </div>
+          <div class="card">
+            <h3>فرمان بازنشانی رمز مدیر سیستم</h3>
+            <code class="code">node --env-file=private/api.env backend/reset-user-password.mjs</code>
+          </div>
+          <div class="note">یادآوری: در ارائه و تصاویر آموزشی، واژهٔ «فرضی» به‌کار رفته است؛ داده‌های تصاویر از پایگاه‌دادهٔ نمونهٔ محلی است و دادهٔ واقعی کاربران نیست.</div>
+        </div>
+      </div>
+      ${slideFooter(25)}
+    </section>`
+  }
+];
+const total = slides.length;
 const params = new URLSearchParams(location.search);
 const renderOnly = params.has("render") || params.get("plain") === "1";
 if (renderOnly) document.body.classList.add("plain");
-const total = slides.length;
 let index = Math.max(0, Math.min(total - 1, (Number(params.get("render") || params.get("slide") || 1)) - 1));
 const $ = (id) => document.getElementById(id);
 let timer = null;
 function show(i) {
   index = (i + total) % total;
   const s = slides[index];
-  const src = `slides/slide-${String(index + 1).padStart(2, "0")}.png`;
-  $("shot").src = src;
-  $("shot").alt = s.title;
+  if (s.kind === "image") {
+    const img = document.createElement("img");
+    img.className = "shot";
+    img.src = s.src;
+    img.alt = s.title;
+    $("deck").replaceChildren(img);
+  } else {
+    $("deck").innerHTML = s.html;
+  }
   $("capStep").textContent = s.step;
   $("capTitle").textContent = s.title;
   $("capText").textContent = s.text;
+  $("capNote").textContent = s.kind === "image" ? imageNote : "";
   $("counter").textContent = `${faNum(index + 1)} از ${faNum(total)}`;
-  document.title = `${s.title} — مسیر یک درخواست`;
+  document.title = `${s.title} — گردش درخواست و تأییدها`;
 }
 function stopAuto() {
   if (timer) { clearInterval(timer); timer = null; $("auto").textContent = "پخش خودکار"; $("auto").classList.remove("auto-on"); }
@@ -128,7 +549,7 @@ function toggleAuto() {
   if (timer) return stopAuto();
   $("auto").textContent = "توقف پخش";
   $("auto").classList.add("auto-on");
-  timer = setInterval(() => show(index + 1), 6000);
+  timer = setInterval(() => show(index + 1), 7000);
 }
 $("prev").addEventListener("click", () => { stopAuto(); show(index - 1); });
 $("next").addEventListener("click", () => { stopAuto(); show(index + 1); });
