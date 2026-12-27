@@ -2282,8 +2282,7 @@ function showToast(type, text) {
   toast.setAttribute("role", kind === "error" ? "alert" : "status");
   toast.innerHTML = `<span class="toast-symbol" aria-hidden="true">${signs[kind]}</span><div class="toast-copy"><strong>${labels[kind]}</strong><p></p></div><button type="button" class="toast-close" aria-label="بستن پیام" data-tooltip="بستن پیام">×</button>`;
   toast.querySelector("p").textContent = String(text);
-  root.append(toast);
-  while (root.children.length > 4) root.firstElementChild.remove();
+  root.replaceChildren(toast);
   let timer,
     remaining = kind === "error" ? 7000 : String(text).length > 110 ? 9000 : 6000,
     started;
@@ -2581,11 +2580,7 @@ function clearProtectedContent() {
   ].forEach((id) => document.getElementById(id)?.replaceChildren());
 }
 function userDisplayName(user) {
-  if (user.username === "admin" && user.name === "مدیر نمایشی")
-    return "مدیر سیستم";
-  if (user.username === "requester" && user.name === "درخواست‌کنندهٔ نمایشی")
-    return "درخواست‌کننده";
-  return user.name;
+  return String(user?.name || user?.username || "").trim();
 }
 function applyRoleVisibility() {
   const tabs = allowedTabs();
@@ -2621,10 +2616,9 @@ function applyRoleVisibility() {
   const role = currentUser
     ? currentUser.roleTitle || ROLE_LABELS[currentUser.role] || "نقش ناشناخته"
     : "";
+  const username = currentUser ? String(currentUser.username || "").trim() : "";
   userLabel.textContent = currentUser
-    ? name === role
-      ? name
-      : `${name} · ${role}`
+    ? `${name || username}${username && username !== name ? ` (${username})` : ""}${name === role ? "" : ` · ${role}`}`
     : "ورود به سامانه";
   userLabel.dataset.tooltip = userLabel.textContent;
 }
@@ -2828,7 +2822,7 @@ function renderUnitsPanel() {
     el.replaceChildren();
     return;
   }
-  el.innerHTML = `<div class="section-heading"><div><span class="eyebrow">ساختار سازمانی</span><h2>واحدهای درخواست‌کننده</h2><p>واحدها می‌توانند مستقل یا زیرمجموعهٔ واحد دیگر باشند. مشاهدهٔ واحدی فقط برای حساب‌های دارای انتساب صریح فعال می‌شود؛ مدیریت درخت مجوز جداگانه دارد.</p></div></div>
+  el.innerHTML = `<div class="section-heading"><div><span class="eyebrow">ساختار سازمانی</span><h2>واحدهای درخواست‌کننده</h2><p>واحدها می‌توانند مستقل باشند یا زیرمجموعهٔ واحد دیگر قرار بگیرند. هر کاربر فقط واحدهایی را می‌بیند که برای او مشخص شده است. مدیریت واحدها به مجوز جداگانه نیاز دارد.</p></div></div>
   ${currentUser?.role === "admin" ? '<div class="admin-reminder" role="note"><strong>مدیر سیستم:</strong> برای اختصاص نقش و مجوز به کاربران، ابتدا نقش هر کاربر را در بخش «کاربران» تعیین کنید؛ سپس مجوزهای گردش درخواست (ثبت، تأیید واحد، تأیید ناوگان و تخصیص) را در بخش «گردش درخواست» ← دکمهٔ «تعریف مجوز / تأییدکننده» تعریف کنید.</div>' : ""}
   <div class="management-card"><form class="unit-create-form" onsubmit="event.preventDefault();addUnit()">
   <div class="form-group"><label for="newUnitName">نام واحد جدید</label><input id="newUnitName" type="text" maxlength="100" required></div>

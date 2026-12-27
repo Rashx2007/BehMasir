@@ -25,6 +25,15 @@ test('explicit section config can update settings with reason; cannot configure 
 test('enabled workflow blocks legacy direct create and protects units with history',async()=>{const f=workflowHttpFixture();await denied(()=>assertLegacyWorkflowGate(f.db),409);f.state.settings.enabled=0;await assertLegacyWorkflowGate(f.db);f.state.open=1;await denied(()=>assertWorkflowUnitDeletion(f.db,1),409)});
 test('scoped role routes are exact and still deny legacy writes',()=>{const u={role_code:'unit_manager'};for(const [m,p] of [['GET','workflow'],['POST','workflow/requests'],['POST','workflow/requests/1/unit_approve']])assert.doesNotThrow(()=>assertScopedRoute(u,m,p));for(const [m,p] of [['POST','requests'],['POST','workflow/requests/1/anything'],['DELETE','workflow/grants/1'],['GET','workflow/secrets']])assert.throws(()=>assertScopedRoute(u,m,p),e=>e.status===403)});
 test('unknown workflow mutation path fails closed',async()=>{const f=workflowHttpFixture();await denied(()=>workflowMutation(f.db,f.session,'workflow/unknown',{},'x'),404);assert.equal(f.state.queries.length,0)});
+test('pending cartable holder carries role, name and username',async()=>{
+ const f=workflowHttpFixture();cap(f,'workflow.unit_approve');
+ f.state.rows=[{id:9,creator_id:30,creator_name:'سارا محمدی',creator_username:'requester',beneficiary_id:31,beneficiary_name:'مهدی رضایی',beneficiary_role:'employee',unit_id:1,unit_name:'واحد',origin_id:1,destination_id:2,origin_name:'مبدأ',destination_name:'مقصد',service_date:'2026-12-27',service_time:'09:00:00',needs:'نیاز',state:'awaiting_unit',version:1,content_version:1,unit_approval:null,fleet_approval:null,ownership:null,transport_request_id:null,operational_status:null}];
+ f.state.recipients=[{capability:'workflow.unit_approve',unit_id:1,include_descendants:0,relationship:'ordinary',user_id:21,name:'نگار کریمی',username:'unit_mgr'}];
+ const d=await workflowView(f.db,f.session);
+ assert.equal(d.items[0].pendingRole,'تأییدکنندهٔ واحد');
+ assert.deepEqual(d.items[0].pendingUsers,[{name:'نگار کریمی',username:'unit_mgr'}]);
+ assert.equal(d.items[0].pendingUsername,'unit_mgr');
+});
 test('HTTP wiring is behind fresh session, CSRF and transaction boundaries',async()=>{const s=await readFile(new URL('../backend/server.mjs',import.meta.url),'utf8');assert(s.includes('csrf(req, s)'));assert(s.includes('workflowMutation(db'));assert(s.includes('readSnapshot(pool'));assert(s.includes('assertWorkflowSchema'));const ui=await readFile(new URL('../public/workflow.js',import.meta.url),'utf8');assert(!ui.includes('getValue()?.slice'));assert(ui.includes('String(t.h).padStart'));assert(!ui.includes('class="section-guide guide-banner"'));assert(ui.includes('esc(r.needs)'));assert(ui.includes('wfOperation.key'))});
 
 test('approval-linked mission refuses legacy reassignment and redirects to audited crisis flow',async()=>{const f=workflowHttpFixture();f.state.open=1;await denied(()=>assertWorkflowLegacyReassignment(f.db,55),409);f.state.open=0;await assertWorkflowLegacyReassignment(f.db,55)});

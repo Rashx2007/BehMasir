@@ -1,22 +1,15 @@
 @echo off
 setlocal
 
-set "ROOT=%~dp0.."
-set "NODE=C:\Program Files\nodejs\node.exe"
+set "SCRIPT=%~dp0start-api.ps1"
 
-if not exist "%NODE%" (
-    echo Node.js was not found.
+if not exist "%SCRIPT%" (
+    echo The API PowerShell script was not found.
     pause
     exit /b 1
 )
 
-if not exist "%ROOT%\private\api.env" (
-    echo The private api.env file was not found.
-    pause
-    exit /b 1
-)
-
-"%NODE%" "--env-file=%ROOT%\private\api.env" "%ROOT%\backend\server.mjs"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -ExecutionPolicy RemoteSigned -File "%SCRIPT%"
 
 set "EXIT_CODE=%ERRORLEVEL%"
 echo.

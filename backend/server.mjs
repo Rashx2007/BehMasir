@@ -353,6 +353,20 @@ try {
   await pool.end();
   throw e;
 }
+server.on("error", async (e) => {
+  const port = Number(process.env.PORT || 3000);
+  if (e.code === "EADDRINUSE") {
+    console.error(
+      `API port ${port} is already in use. Close the other program or change PORT in private/api.env.`,
+    );
+  } else {
+    console.error("API server error:", e.message);
+  }
+  try {
+    await pool.end();
+  } catch {}
+  process.exit(1);
+});
 server.listen(Number(process.env.PORT || 3000), "127.0.0.1", () =>
   console.log("BehMasir API on loopback"),
 );
