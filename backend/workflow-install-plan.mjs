@@ -16,8 +16,10 @@ export function requireFreshWorkflowState(versions,tables,triggers){
 }
 export async function assertWorkflowSchema(db){
   const [vs]=await db.execute('SELECT MAX(version) version FROM schema_migrations');
-  if(Number(vs[0]?.version)!==5)throw Error('WORKFLOW_SCHEMA_5_REQUIRED');
+  const version=Number(vs[0]?.version);
+  if(![5,6].includes(version))throw Error('WORKFLOW_SCHEMA_5_REQUIRED');
   await db.execute('SELECT id,enabled,org_enabled,contractor_enabled,version,created_at,edited_at FROM workflow_settings LIMIT 0');
   await db.execute('SELECT id,user_id,unit_id,capability,include_descendants,relationship,active,version,created_at,edited_at FROM workflow_grants LIMIT 0');
   await db.execute('SELECT id,creator_id,beneficiary_id,unit_id,origin_id,destination_id,service_date,service_time,needs,passenger_count,package_type,package_count,state,content_version,unit_approval,fleet_approval,ownership,transport_request_id,version,created_at,edited_at FROM workflow_requests LIMIT 0');
+  if(version>=6)await db.execute('SELECT temperature_requirement FROM workflow_requests LIMIT 0');
 }

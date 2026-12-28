@@ -1,0 +1,16 @@
+{
+  "schema_version": 6,
+  "from_version": 5,
+  "statement_count": 8,
+  "tables": {
+    "workflow_requests": [
+      "temperature_requirement"
+    ]
+  },
+  "triggers": [
+    "bh5_wr_bu",
+    "bh5_wr_ai",
+    "bh5_wr_au"
+  ],
+  "sql_sha256": "e46d91934bd6784524c0c3431416aed8110a860d9ec7552f3a341945d75962d5"
+}

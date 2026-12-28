@@ -1,4 +1,5 @@
 import { workflowView, workflowMutation } from './workflow-http.mjs';
+import { setWorkflowSchemaVersion } from './workflow-storage.mjs';
 import { assertWorkflowSchema } from './workflow-install-plan.mjs';
 import { readSnapshot } from './scoped-routes.mjs';
 import { assertScopedRoute, SCOPED_READ_VERSION } from "./scoped-routes.mjs";
@@ -347,6 +348,7 @@ try {
   const [workflowSchema] = await rows(pool, 'SELECT MAX(version) version FROM schema_migrations');
   if (Number(workflowSchema.version) >= 5) {
     await assertWorkflowSchema(pool);
+    setWorkflowSchemaVersion(Number(workflowSchema.version));
     workflowAvailable = true;
   }
 } catch (e) {

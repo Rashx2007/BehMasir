@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {workflowStatements,requireFreshWorkflowState,assertWorkflowSchema,WORKFLOW_TABLES,WORKFLOW_TRIGGERS} from '../backend/workflow-install-plan.mjs';
-import {createWorkflow,workflowContext,workflowRecord,changeWorkflow} from '../backend/workflow-storage.mjs';
+import {createWorkflow,workflowContext,workflowRecord,changeWorkflow,setWorkflowSchemaVersion} from '../backend/workflow-storage.mjs';
 const sql=await readFile(new URL('../sql/005_request_workflow_TEST_ONLY.sql',import.meta.url),'utf8');
 const spec=JSON.parse(await readFile(new URL('../sql/005_request_workflow_spec_TEST_ONLY.json',import.meta.url),'utf8'));
 const source=await readFile(new URL('../backend/workflow-storage.mjs',import.meta.url),'utf8');
 const installer=await readFile(new URL('../backend/install-workflow.mjs',import.meta.url),'utf8');
 const verifier=await readFile(new URL('../backend/verify-workflow-storage.mjs',import.meta.url),'utf8');
+const sql6=await readFile(new URL('../sql/006_request_package_temperature_TEST_ONLY.sql',import.meta.url),'utf8');
+const spec6=JSON.parse(await readFile(new URL('../sql/006_request_package_temperature_spec_TEST_ONLY.json',import.meta.url),'utf8'));
 const err=(f,status)=>assert.rejects(f,e=>e.status===status);
 function fixture(){
  const state={settings:{enabled:1,org_enabled:1,contractor_enabled:0},user:{id:3,unit_id:11,role_code:'requester',active:1,auth_version:1},beneficiary:{id:3,unit_id:11,role_code:'requester',active:1},grants:[{user_id:3,unit_id:11,capability:'workflow.create',include_descendants:0,active:1}],approvers:[{user_id:4,unit_id:11,capability:'workflow.unit_approve',relationship:'independent_peer',include_descendants:0,active:1}],old:null,keys:new Map(),record:null,missions:0,blockedVehicle:false,busyDriver:false,queries:[],inserted:0,passengerMax:3,cargoMax:8,vehiclePassenger:3,vehicleCargo:3};
@@ -63,6 +66,45 @@ test('structured need requires at least one count, package type and fleet capaci
  assert.equal(r.state,'awaiting_unit');
  const insert=state.queries.find(([s])=>s.startsWith('INSERT INTO workflow_requests(creator_id'));
  assert.equal(insert[1][7],'');assert.equal(insert[1][8],0);assert.equal(insert[1][9],'office');assert.equal(insert[1][10],2);
+});
+test('schema 006 package-temperature migration is additive, hashed and updates request triggers',()=>{
+ const normalized=sql6.replace(/\r\n/g,'\n');
+ assert.equal(spec6.schema_version,6);assert.equal(spec6.from_version,5);
+ assert.equal(createHash('sha256').update(normalized).digest('hex'),spec6.sql_sha256);
+ const statements=normalized.split(/\n-- @statement\n/).slice(1);
+ assert.equal(statements.length,8);assert.equal(spec6.statement_count,8);
+ assert(!/DROP TABLE|DELETE FROM|TRUNCATE/i.test(normalized));
+ assert(normalized.includes("package_type IN ('office','equipment','general','food','other','medicine','vaccine','lab_sample')"));
+ assert(normalized.includes('temperature_requirement'));
+ assert(normalized.includes('bh5_wr_bu')&&normalized.includes('bh5_wr_ai')&&normalized.includes('bh5_wr_au'));
+});
+test('schema 006 is verified explicitly when schema_migrations reports version 6',async()=>{
+ const queries=[];
+ await assertWorkflowSchema({async execute(s){queries.push(s);if(s.includes('schema_migrations'))return [[{version:6}]];return [[]]}});
+ assert(queries.some(s=>s.includes('temperature_requirement')));
+});
+test('temperature condition is required for medicine, vaccine and lab samples',async()=>{
+ for(const type of ['medicine','vaccine','lab_sample']){
+  const missing=fixture();
+  await err(()=>createWorkflow(missing.db,session,{...body(),passengerCount:0,packageCount:2,packageType:type,needs:''},key),422);
+  assert.equal(missing.state.inserted,0);
+  for(const temperatureRequirement of ['cold','ambient']){
+   const ok=fixture();
+   const r=await createWorkflow(ok.db,session,{...body(),passengerCount:0,packageCount:2,packageType:type,temperatureRequirement,needs:''},key);
+   assert.equal(r.state,'awaiting_unit');
+   const insert=ok.state.queries.find(([s])=>s.startsWith('INSERT INTO workflow_requests'));
+   assert.equal(insert[1][9],type);assert.equal(insert[1][11],'awaiting_unit');assert.equal(insert[1][12],temperatureRequirement);
+  }
+ }
+ const oldType=fixture();
+ await err(()=>createWorkflow(oldType.db,session,{...body(),passengerCount:0,packageCount:2,packageType:'office',temperatureRequirement:'cold'},key),422);
+ assert.equal(oldType.state.inserted,0);
+ setWorkflowSchemaVersion(5);
+ try{
+  const legacy=fixture();
+  await err(()=>createWorkflow(legacy.db,session,{...body(),passengerCount:0,packageCount:2,packageType:'medicine',temperatureRequirement:'cold'},key),409);
+  assert.equal(legacy.state.inserted,0);
+ }finally{setWorkflowSchemaVersion(6)}
 });
 test('request creation uses bound parameters, waiting state and no transport mutation',async()=>{const {db,state}=fixture();const b=body();b.needs='متن <img src=x onerror=alert(1)> غیرواقعی';const r=await createWorkflow(db,session,b,key);assert.equal(r.state,'awaiting_unit');assert.equal(r.id,10);const insert=state.queries.find(([s])=>s.startsWith('INSERT INTO workflow_requests'));assert(insert[1].includes(b.needs));assert(!insert[0].includes(b.needs));assert(!state.queries.some(([s])=>/INSERT INTO transport_requests|INSERT INTO request_drivers/.test(s)))});
 test('creation without eligible approver stays waiting for one',async()=>{const {db,state}=fixture();state.approvers=[];assert.equal((await createWorkflow(db,session,body(),key)).state,'awaiting_approver')});

@@ -9,7 +9,13 @@ import {newWorkflowRecord,transitionWorkflow} from './request-workflow-policy.mj
 const rows=async(db,sql,args=[])=>(await db.execute(sql,args))[0];
 const parse=v=>typeof v==='string'?JSON.parse(v):v;
 export const WORKFLOW_CAPABILITIES=Object.freeze(['workflow.create','workflow.create_for_others','workflow.configure_approvers','workflow.unit_approve','workflow.fleet_approve','workflow.dispatch.org','workflow.dispatch.contractor','workflow.configure_sections']);
-export const WORKFLOW_PACKAGE_TYPES=Object.freeze(['office','equipment','general','food','other']);
+export const WORKFLOW_PACKAGE_TYPES=Object.freeze(['office','equipment','general','food','other','medicine','vaccine','lab_sample']);
+export const WORKFLOW_TEMPERATURE_TYPES=Object.freeze(['cold','ambient']);
+const TEMPERATURE_REQUIRED=new Set(['medicine','vaccine','lab_sample']);
+// Set by the server from schema_migrations after assertWorkflowSchema. Unit tests
+// default to the current schema; live servers on schema 5 keep legacy behavior.
+let workflowSchemaVersion=6;
+export function setWorkflowSchemaVersion(value){workflowSchemaVersion=Number(value)===5?5:6}
 function optionalNeeds(value){
  if(value===undefined||value===null)return '';
  if(typeof value!=='string')fail(422,'متن واردشده معتبر نیست.');
@@ -49,7 +55,7 @@ export function workflowRecord(r,beneficiaryIsManager){
  return {creatorId:r.creator_id,beneficiaryId:r.beneficiary_id,unitId:r.unit_id,
  beneficiaryIsManager,state:r.state,version:r.version,contentVersion:r.content_version,
  unitApproval:parse(r.unit_approval),fleetApproval:parse(r.fleet_approval),ownership:r.ownership,
- transportRequestId:r.transport_request_id,vehicleId:null,driverIds:[]};
+ transportRequestId:r.transport_request_id,temperatureRequirement:r.temperature_requirement??null,vehicleId:null,driverIds:[]};
 }
 async function material(db,b,ctx){
  const date=isoDate(b.date),time=hhmm(b.time);
@@ -60,6 +66,13 @@ async function material(db,b,ctx){
  if(passengerCount<1&&packageCount<1)fail(422,'حداقل تعداد نفرات یا تعداد بسته‌ها را انتخاب کنید.');
  if(packageCount>0&&!WORKFLOW_PACKAGE_TYPES.includes(b.packageType))fail(422,'نوع بسته‌ها را انتخاب کنید.');
  const packageType=packageCount>0?b.packageType:null;
+ const rawTemperature=b.temperatureRequirement??b.temperature_requirement??null;
+ const needsTemperature=!!packageType&&TEMPERATURE_REQUIRED.has(packageType);
+ if(needsTemperature){
+  if(workflowSchemaVersion<6)fail(409,'برای ثبت بسته‌های دارویی، واکسن یا نمونهٔ آزمایشگاهی ابتدا مهاجرت ۰۰۶ پایگاه داده را اجرا کنید.');
+  if(!WORKFLOW_TEMPERATURE_TYPES.includes(rawTemperature))fail(422,'نوع حمل (یخچالی یا غیر یخچالی) را انتخاب کنید.');
+ } else if(rawTemperature)fail(422,'شرایط دمایی فقط برای بسته‌های دارویی، واکسن و نمونهٔ آزمایشگاهی مجاز است.');
+ const temperatureRequirement=needsTemperature?rawTemperature:null;
  const owners=[];if(ctx?.sections?.org)owners.push('org');if(ctx?.sections?.contractor)owners.push('contractor');
  let passengerMax=0,cargoMax=0;
  if(owners.length){
@@ -70,7 +83,7 @@ async function material(db,b,ctx){
  if(packageCount>cargoMax)fail(422,`تعداد بسته‌ها بیش از حداکثر ظرفیت خودروهای فعال است؛ حداکثر ${cargoMax} بسته.`);
  const centers=await rows(db,'SELECT id,name FROM centers WHERE id IN (?,?) AND deleted_at IS NULL',[originId,destinationId]);
  if(centers.length!==2)fail(422,'مبدأ یا مقصد حذف شده یا معتبر نیست.');
- return {date,time,originId,destinationId,needs,passengerCount,packageType,packageCount,centers};
+ return {date,time,originId,destinationId,needs,passengerCount,packageType,temperatureRequirement,packageCount,centers};
 }
 async function previous(db,user,key,scope,body){
  if(typeof key!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key))fail(422,'شناسه یکتای عملیات لازم است.');
@@ -89,7 +102,10 @@ export async function createWorkflow(db,session,b,key){
  const rec=newWorkflowRecord({unitId,beneficiaryId:integer(b.beneficiaryId)},ctx);
  const old=await previous(db,ctx.actor.id,key,'workflow.create',b);if(old.result)return old.result;
  const m=await material(db,b,ctx);await setHistoryActor(db,ctx.actor.id);await changeId(db);
- const result=await rows(db,'INSERT INTO workflow_requests(creator_id,beneficiary_id,unit_id,origin_id,destination_id,service_date,service_time,needs,passenger_count,package_type,package_count,state) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',[rec.creatorId,rec.beneficiaryId,rec.unitId,m.originId,m.destinationId,m.date,m.time,m.needs,m.passengerCount,m.packageType,m.packageCount,rec.state]);
+ let insertCols='creator_id,beneficiary_id,unit_id,origin_id,destination_id,service_date,service_time,needs,passenger_count,package_type,package_count,state';
+ const insertArgs=[rec.creatorId,rec.beneficiaryId,rec.unitId,m.originId,m.destinationId,m.date,m.time,m.needs,m.passengerCount,m.packageType,m.packageCount,rec.state];
+ if(workflowSchemaVersion>=6){insertCols+=',temperature_requirement';insertArgs.push(m.temperatureRequirement)}
+ const result=await rows(db,`INSERT INTO workflow_requests(${insertCols}) VALUES (${insertArgs.map(()=>'?').join(',')})`,insertArgs);
  const response={ok:true,id:result.insertId,state:rec.state,version:1};
  await rows(db,'UPDATE units SET used_ever=1 WHERE id=?',[unitId]);
  await workflowAudit(db,result.insertId,ctx.actor.id,{action:'submitted',from:null,to:rec.state,version:1,contentVersion:1});
@@ -105,7 +121,7 @@ export async function changeWorkflow(db,session,id,action,b,key){
  const old=await previous(db,ctx.actor.id,key,'workflow.'+id+'.'+action,b);if(old.result)return old.result;
  let rec=workflowRecord(r,ctx.beneficiary.isManager);
  const decision=transitionWorkflow(rec,action,b,ctx);rec=decision.record;
- let m={originId:r.origin_id,destinationId:r.destination_id,date:r.service_date,time:r.service_time.slice(0,5),needs:r.needs,passengerCount:r.passenger_count,packageType:r.package_type,packageCount:r.package_count};
+ let m={originId:r.origin_id,destinationId:r.destination_id,date:r.service_date,time:r.service_time.slice(0,5),needs:r.needs,passengerCount:r.passenger_count,packageType:r.package_type,temperatureRequirement:r.temperature_requirement??null,packageCount:r.package_count};
  if(['edit','resubmit'].includes(action)){
   // Check both original scope (policy above) and proposed new scope/beneficiary.
   const next=await workflowContext(db,session,integer(b.beneficiaryId));
@@ -139,7 +155,10 @@ export async function changeWorkflow(db,session,id,action,b,key){
   for(const driver of drivers)await rows(db,'INSERT INTO request_drivers(request_id,user_id) VALUES (?,?)',[request.insertId,driver]);
   await rows(db,"INSERT INTO request_events(request_id,actor_id,event_type,payload) VALUES (?,?,'workflow_dispatched',?)",[request.insertId,ctx.actor.id,JSON.stringify({workflowId:id,unitApproval:rec.unitApproval,fleetApproval:rec.fleetApproval,driverIds:drivers})]);
  }
- await rows(db,'UPDATE workflow_requests SET beneficiary_id=?,unit_id=?,origin_id=?,destination_id=?,service_date=?,service_time=?,needs=?,passenger_count=?,package_type=?,package_count=?,state=?,content_version=?,unit_approval=?,fleet_approval=?,ownership=?,transport_request_id=?,version=? WHERE id=?',[rec.beneficiaryId,rec.unitId,m.originId,m.destinationId,m.date,m.time,m.needs,m.passengerCount,m.packageType,m.packageCount,rec.state,rec.contentVersion,rec.unitApproval?JSON.stringify(rec.unitApproval):null,rec.fleetApproval?JSON.stringify(rec.fleetApproval):null,rec.ownership,rec.transportRequestId,rec.version,id]);
+ const updateCols='beneficiary_id=?,unit_id=?,origin_id=?,destination_id=?,service_date=?,service_time=?,needs=?,passenger_count=?,package_type=?,package_count=?,state=?,content_version=?,unit_approval=?,fleet_approval=?,ownership=?,transport_request_id=?,version=?';
+ const updateArgs=[rec.beneficiaryId,rec.unitId,m.originId,m.destinationId,m.date,m.time,m.needs,m.passengerCount,m.packageType,m.packageCount,rec.state,rec.contentVersion,rec.unitApproval?JSON.stringify(rec.unitApproval):null,rec.fleetApproval?JSON.stringify(rec.fleetApproval):null,rec.ownership,rec.transportRequestId,rec.version];
+ if(workflowSchemaVersion>=6){updateArgs.push(m.temperatureRequirement);updateArgs.push(id);await rows(db,`UPDATE workflow_requests SET ${updateCols},temperature_requirement=? WHERE id=?`,updateArgs)}
+ else{updateArgs.push(id);await rows(db,`UPDATE workflow_requests SET ${updateCols} WHERE id=?`,updateArgs)}
  const [stored]=await rows(db,'SELECT version FROM workflow_requests WHERE id=?',[id]);if(stored.version!==rec.version)throw Error('WORKFLOW_VERSION_STORAGE_MISMATCH');
  await workflowAudit(db,id,ctx.actor.id,decision.event);
  const response={ok:true,id,state:rec.state,version:rec.version,transportRequestId:rec.transportRequestId};
