@@ -4,11 +4,13 @@ let workflowData=null,wfLoading=false,wfSequence=0,wfBusy=false,wfPickers=null,w
 const WF_STATE={awaiting_approver:'در انتظار تعیین تأییدکننده',awaiting_unit:'در انتظار تأیید مدیر واحد',awaiting_fleet:'در انتظار تأیید مسئول ناوگان',awaiting_dispatch:'در انتظار تخصیص',returned:'بازگردانده‌شده برای اصلاح',rejected:'رد نهایی',cancelled:'لغوشده',scheduled:'تخصیص انجام شده',enroute:'در حال اجرا',delivered:'انجام‌شده'};
 const WF_ACTION={unit_approve:'تأیید مدیر واحد',fleet_approve:'تأیید مسئول ناوگان',return:'بازگرداندن برای اصلاح',reject:'رد نهایی',dispatch_return:'بازگرداندن به مدیر ناوگان',dispatch:'تخصیص خودرو و راننده',edit:'اصلاح و ارسال از ابتدا',resubmit:'اصلاح و ارسال مجدد',cancel:'لغو درخواست'};
 const WF_CAP={'workflow.create':'ثبت درخواست برای خود','workflow.create_for_others':'ثبت برای دیگران','workflow.configure_approvers':'تعیین تأییدکنندهٔ واحد','workflow.unit_approve':'تأیید اولیهٔ واحد','workflow.fleet_approve':'تأیید مدیر ناوگان','workflow.dispatch.org':'تخصیص بخش دولتی','workflow.dispatch.contractor':'تخصیص بخش پیمان‌کار','workflow.configure_sections':'تنظیم بخش‌های ناوگان'};
-const WF_PACKAGE={office:'بسته‌های اداری',equipment:'تجهیزات',general:'بار عمومی',food:'مواد غذایی',other:'سایر'};
+const WF_PACKAGE={office:'بسته‌های اداری',equipment:'تجهیزات',general:'بار عمومی',food:'مواد غذایی',other:'سایر',medicine:'بسته‌های دارویی',vaccine:'بسته‌های واکسن',lab_sample:'بسته‌های نمونه آزمایشگاهی'};
+const WF_TEMP={cold:'یخچالی',ambient:'غیریخچالی'};
+const WF_TEMP_REQUIRED=new Set(['medicine','vaccine','lab_sample']);
 function wfNeedSummary(r){
  const p=Number(r?.passengerCount)||0,c=Number(r?.packageCount)||0,parts=[];
  if(p>0)parts.push(`${faNum(p)} نفر`);
- if(c>0)parts.push(`${faNum(c)} بسته${WF_PACKAGE[r?.packageType]?` (${WF_PACKAGE[r.packageType]})`:''}`);
+ if(c>0)parts.push(`${faNum(c)} بسته${WF_PACKAGE[r?.packageType]?` (${WF_PACKAGE[r.packageType]})`:''}${WF_TEMP_REQUIRED.has(r?.packageType)&&WF_TEMP[r?.temperatureRequirement]?` — ${WF_TEMP[r.temperatureRequirement]}`:''}`);
  return parts.join(' · ');
 }
 function wfNeedSummaryRow(r){
@@ -31,7 +33,7 @@ function wfSummaryCard(r,{modal=false}={}){
  </div>`;
 }
 function destroyWorkflowPickers(){if(wfPickers){for(const p of Object.values(wfPickers))p?.destroy?.();wfPickers=null}}
-function clearWorkflowView(){wfSequence++;workflowData=null;wfOperation=null;document.getElementById('workflowPanel')?.replaceChildren();destroyWorkflowPickers()}
+function clearWorkflowView(){wfSequence++;workflowData=null;wfOperation=null;document.getElementById('workflowPanel')?.replaceChildren();destroyWorkflowPickers();wfPublishBell([])}
 function wfSignature(d){return JSON.stringify([d.currentUserId,d.permissions,d.createUnits,d.delegateUnits,d.configUnits,d.canGrants,d.canSections,d.isSystemAdmin,d.settings])}
 async function renderWorkflowPanel(force=false,append=false){
  if(!currentUser||serverWorkflowVersion!==1){clearWorkflowView();return}
@@ -45,7 +47,7 @@ async function renderWorkflowPanel(force=false,append=false){
   const same=workflowData&&wfSignature(workflowData)===wfSignature(d);
   if(workflowData&&!same){closeModal();wfOperation=null;}
   if(append&&same)d.items=[...new Map([...workflowData.items,...d.items].map(r=>[r.id,r])).values()];
-  workflowData=d;wfRender();
+  workflowData=d;wfRender();wfPublishBell(d.items);
  }catch(e){if(seq!==wfSequence)return;workflowData=null;root.replaceChildren();root.textContent=e.message;if(e.status===401)lockServerView();else closeModal();showToast('error',e.message)}
  finally{wfLoading=false}
 }
@@ -63,8 +65,8 @@ function wfStageIndex(r){
 function wfHolder(r){
  const role=r?.pendingRole||'';
  const users=Array.isArray(r?.pendingUsers)?r.pendingUsers:[];
- let who=users.map(u=>`${u.name||''}${u.username?` (${u.username})`:''}`.trim()).filter(Boolean).join('، ');
- if(!who&&r?.pendingName)who=`${r.pendingName}${r.pendingUsername?` (${r.pendingUsername})`:''}`;
+ let who=users.map(u=>(u.name||'').trim()).filter(Boolean).join('، ');
+ if(!who&&r?.pendingName)who=String(r.pendingName).trim();
  return [role,who].filter(Boolean).join(' — ');
 }
 function wfStateTone(r){
@@ -130,14 +132,16 @@ function wfCountSelect(id,label,zeroLabel,max,unitLabel,selected){
 }
 function wfNeedFields(r){
  const limits=workflowData?.needLimits||{passengerMax:0,cargoMax:0};
- const pax=Number(r?.passengerCount)||0,pkg=Number(r?.packageCount)||0,type=r?.packageType||'';
- return `<fieldset class="form-group full wf-needs-fieldset" data-tour="wf-needs"><legend>شرح نیاز جابه‌جایی</legend><small id="wfNeedsHelp" style="font-size:14px;line-height:1.5;color:var(--text)">حداقل یکی از تعداد نفرات یا نوع و تعداد بسته‌ها را انتخاب کنید. حداکثر تعداد بر اساس ظرفیت خودروهای فعال است: ${faNum(limits.passengerMax)} نفر و ${faNum(limits.cargoMax)} بسته. اطلاعات محرمانه ننویسید.</small><div class="form-grid wf-need-grid">${wfCountSelect('wfPassengerCount','تعداد نفرات','بدون مسافر',limits.passengerMax,'نفر',pax)}${wfCountSelect('wfPackageCount','تعداد بسته‌ها','بدون بسته',limits.cargoMax,'بسته',pkg)}<div class="form-group"><label for="wfPackageType">نوع بسته‌ها</label><select id="wfPackageType" ${pkg>0?'':'disabled'}><option value="">انتخاب نوع بسته</option>${Object.entries(WF_PACKAGE).map(([v,t])=>`<option value="${v}" ${type===v?'selected':''}>${esc(t)}</option>`).join('')}</select></div></div><div class="form-group full"><label for="wfNeeds">توضیحات تکمیلی (اختیاری)</label><textarea id="wfNeeds" aria-describedby="wfNeedsHelp" maxlength="500" rows="3" placeholder="مثلاً برای جلسهٔ هماهنگی یا بسته‌های شکستنی.">${esc(r?.needs||'')}</textarea></div></fieldset>`;
+ const pax=Number(r?.passengerCount)||0,pkg=Number(r?.packageCount)||0,type=r?.packageType||'',temp=r?.temperatureRequirement||'';
+ return `<fieldset class="form-group full wf-needs-fieldset" data-tour="wf-needs"><legend>شرح نیاز جابه‌جایی</legend><small id="wfNeedsHelp" style="font-size:14px;line-height:1.5;color:var(--text)">حداقل یکی از تعداد نفرات یا نوع و تعداد بسته‌ها را انتخاب کنید. برای بسته‌های دارویی، واکسن و نمونهٔ آزمایشگاهی انتخاب نوع حمل (یخچالی یا غیر یخچالی) الزامی است. حداکثر تعداد بر اساس ظرفیت خودروهای فعال است: ${faNum(limits.passengerMax)} نفر و ${faNum(limits.cargoMax)} بسته. اطلاعات محرمانه ننویسید.</small><div class="form-grid wf-need-grid">${wfCountSelect('wfPassengerCount','تعداد نفرات','بدون مسافر',limits.passengerMax,'نفر',pax)}${wfCountSelect('wfPackageCount','تعداد بسته‌ها','بدون بسته',limits.cargoMax,'بسته',pkg)}<div class="form-group"><label for="wfPackageType">نوع بسته‌ها</label><select id="wfPackageType" ${pkg>0?'':'disabled'}><option value="">انتخاب نوع بسته</option>${Object.entries(WF_PACKAGE).map(([v,t])=>`<option value="${v}" ${type===v?'selected':''}>${esc(t)}</option>`).join('')}</select></div><div class="form-group" id="wfTemperatureWrap"><label for="wfTemperature">نوع حمل</label><select id="wfTemperature" onchange="wfNeedChanged()" ${type&&WF_TEMP_REQUIRED.has(type)&&pkg>0?'required':'disabled'}><option value="">انتخاب نوع حمل</option>${Object.entries(WF_TEMP).map(([v,t])=>`<option value="${v}" ${temp===v?'selected':''}>${esc(t)}</option>`).join('')}</select></div></div><div class="form-group full"><label for="wfNeeds">توضیحات تکمیلی (اختیاری)</label><textarea id="wfNeeds" aria-describedby="wfNeedsHelp" maxlength="500" rows="3" placeholder="مثلاً برای جلسهٔ هماهنگی یا بسته‌های شکستنی.">${esc(r?.needs||'')}</textarea></div></fieldset>`;
 }
 function wfNeedChanged(){
- const pkg=Number(document.getElementById('wfPackageCount')?.value)||0,type=document.getElementById('wfPackageType');
+ const pkg=Number(document.getElementById('wfPackageCount')?.value)||0,type=document.getElementById('wfPackageType'),temp=document.getElementById('wfTemperature');
  if(!type)return;
  type.disabled=pkg===0;
  if(pkg===0)type.value='';
+ const needsTemp=pkg>0&&WF_TEMP_REQUIRED.has(type.value);
+ if(temp){temp.disabled=!needsTemp;temp.required=needsTemp;if(!needsTemp)temp.value='';}
 }
 function wfOpenRequest(id=null,action='edit'){
  const d=workflowData;if(!d?.settings.enabled)return;
@@ -159,12 +163,16 @@ async function wfSaveRequest(id,action){
  const packageType=packageCount>0?document.getElementById('wfPackageType').value:'';
  if(!passengerCount&&!packageCount){showToast('error','حداقل تعداد نفرات یا تعداد بسته‌ها را انتخاب کنید.');return}
  if(packageCount>0&&!packageType){showToast('error','نوع بسته‌ها را انتخاب کنید.');return}
- const b={unitId:Number(document.getElementById('wfUnit').value),beneficiaryId:Number(document.getElementById('wfBeneficiary').value),originId:Number(document.getElementById('wfOrigin').value),destinationId:Number(document.getElementById('wfDestination').value),date:wfPickers?.date.getValue(),time:t?`${String(t.h).padStart(2,'0')}:${String(t.m).padStart(2,'0')}`:'',needs:document.getElementById('wfNeeds').value.trim(),passengerCount,packageType,packageCount};
+ const needsTemperature=packageCount>0&&WF_TEMP_REQUIRED.has(packageType);
+ const temperatureRequirement=needsTemperature?document.getElementById('wfTemperature').value:'';
+ if(needsTemperature&&!temperatureRequirement){showToast('error','نوع حمل (یخچالی یا غیر یخچالی) را انتخاب کنید.');return}
+ const b={unitId:Number(document.getElementById('wfUnit').value),beneficiaryId:Number(document.getElementById('wfBeneficiary').value),originId:Number(document.getElementById('wfOrigin').value),destinationId:Number(document.getElementById('wfDestination').value),date:wfPickers?.date.getValue(),time:t?`${String(t.h).padStart(2,'0')}:${String(t.m).padStart(2,'0')}`:'',needs:document.getElementById('wfNeeds').value.trim(),passengerCount,packageType,temperatureRequirement:needsTemperature?temperatureRequirement:null,packageCount};
  if(id){b.version=workflowData.items.find(r=>r.id===id)?.version;b.reason=document.getElementById('wfReason').value.trim()}
  await wfPost(id?'workflow/requests/'+id+'/'+action:'workflow/requests',b);
 }
 function wfOpenAction(id,action){
  const r=workflowData?.items.find(r=>r.id===id);if(!r||!r.actions.includes(action)||!Object.hasOwn(WF_ACTION,action))return;
+ if(['fleet_approve','dispatch'].includes(action)){wfOpenFleetModal(id,action);return}
  if(['edit','resubmit'].includes(action)){wfOpenRequest(id,action);return}
  let body=wfSummaryCard(r,{modal:true});
  if(action==='unit_approve'||action==='fleet_approve')body+=wfInfo('این تأیید مربوط به اطلاعات فعلی درخواست است. اگر اطلاعات اصلی درخواست بعداً تغییر کند، باید دوباره بررسی شود.');
@@ -191,7 +199,7 @@ function wfOpenGrant(id=null){
  const d=workflowData;if(!d?.canGrants)return;const g=id?d.grants.find(x=>x.id===id):null;if(id&&!g)return;
  const caps=d.isSystemAdmin?Object.keys(WF_CAP):['workflow.unit_approve'];
  const people=g&&!d.users.some(u=>u.id===g.userId)?[...d.users,{id:g.userId,name:g.userName,username:'حساب غیرفعال'}]:d.users;
- wfModal(g?'ویرایش مجوز گردش':'تعریف مجوز گردش',`${wfInfo('این فرم مجوز ایجاد می‌کند؛ عنوان شغلی به‌تنهایی کافی نیست. برای تأیید درخواست مدیر، فردِ بالادست یا هم‌ردهٔ مستقل را با مسئولیت خود تعیین کنید؛ زیردست او انتخاب نشود.')}<div class="form-group full"><label for="wfGrantUser">شخص</label><select id="wfGrantUser" ${g?'disabled':''}>${wfOptions(people,g?.userId,u=>u.name+' — '+u.username)}</select></div><div class="form-group full"><label for="wfGrantCap">مجوز</label><select id="wfGrantCap" ${g?'disabled':''}>${caps.map(c=>`<option value="${c}" ${g?.capability===c?'selected':''}>${esc(WF_CAP[c])}</option>`).join('')}</select></div><div class="form-group full"><label for="wfGrantUnit">واحد سازمانی مشمول مجوز</label><select id="wfGrantUnit" ${g?'disabled':''}>${wfOptions(d.units.filter(u=>d.configUnits.includes(u.id)),g?.unitId,u=>u.path||u.name)}</select></div><label class="checkbox-row full"><input id="wfGrantDesc" type="checkbox" ${g?.includeDescendants?'checked':''}>زیرواحدها نیز در محدوده باشند (مجوز گسترده‌تر)</label><div class="form-group full"><label for="wfGrantRelation">صلاحیت تأیید درخواست مدیر در این محدوده</label><select id="wfGrantRelation"><option value="ordinary">فقط درخواست‌های عادی (غیر از درخواست مدیر)</option><option value="superior" ${g?.relationship==='superior'?'selected':''}>بالادستِ مجاز</option><option value="independent_peer" ${g?.relationship==='independent_peer'?'selected':''}>هم‌ردهٔ مستقلِ مجاز</option></select></div><label class="checkbox-row full"><input id="wfGrantActive" type="checkbox" ${!g||g.active?'checked':''}>مجوز فعال باشد</label>${wfDescription()}` ,`wfSaveGrant(${id||'null'})`,'ذخیرهٔ مجوز');
+ wfModal(g?'ویرایش مجوز گردش':'تعریف مجوز گردش',`${wfInfo('این فرم مجوز ایجاد می‌کند؛ عنوان شغلی به‌تنهایی کافی نیست. برای تأیید درخواست مدیر، فردِ بالادست یا هم‌ردهٔ مستقل را با مسئولیت خود تعیین کنید؛ زیردست او انتخاب نشود.')}<div class="form-group full"><label for="wfGrantUser">شخص</label><select id="wfGrantUser" ${g?'disabled':''}>${wfOptions( people,g?.userId,u=>u.name)}</select></div><div class="form-group full"><label for="wfGrantCap">مجوز</label><select id="wfGrantCap" ${g?'disabled':''}>${caps.map(c=>`<option value="${c}" ${g?.capability===c?'selected':''}>${esc(WF_CAP[c])}</option>`).join('')}</select></div><div class="form-group full"><label for="wfGrantUnit">واحد سازمانی مشمول مجوز</label><select id="wfGrantUnit" ${g?'disabled':''}>${wfOptions(d.units.filter(u=>d.configUnits.includes(u.id)),g?.unitId,u=>u.path||u.name)}</select></div><label class="checkbox-row full"><input id="wfGrantDesc" type="checkbox" ${g?.includeDescendants?'checked':''}>زیرواحدها نیز در محدوده باشند (مجوز گسترده‌تر)</label><div class="form-group full"><label for="wfGrantRelation">صلاحیت تأیید درخواست مدیر در این محدوده</label><select id="wfGrantRelation"><option value="ordinary">فقط درخواست‌های عادی (غیر از درخواست مدیر)</option><option value="superior" ${g?.relationship==='superior'?'selected':''}>بالادستِ مجاز</option><option value="independent_peer" ${g?.relationship==='independent_peer'?'selected':''}>هم‌ردهٔ مستقلِ مجاز</option></select></div><label class="checkbox-row full"><input id="wfGrantActive" type="checkbox" ${!g||g.active?'checked':''}>مجوز فعال باشد</label>${wfDescription()}` ,`wfSaveGrant(${id||'null'})`,'ذخیرهٔ مجوز');
 }
 async function wfSaveGrant(id){
  const b={userId:Number(document.getElementById('wfGrantUser').value),unitId:Number(document.getElementById('wfGrantUnit').value),capability:document.getElementById('wfGrantCap').value,includeDescendants:document.getElementById('wfGrantDesc').checked,relationship:document.getElementById('wfGrantRelation').value,active:document.getElementById('wfGrantActive').checked,reason:document.getElementById('wfReason').value.trim()};
@@ -246,4 +254,134 @@ async function wfPost(path,b){
 }
 function wfStartSettingsTour(){window.GuideTour?.startSection('workflow-settings')}
 function wfAcknowledgeOperation(){openLocalConfirm('بررسی نتیجهٔ ارسال','آیا فهرست و نتیجهٔ ارسال قبلی را بررسی کرده‌اید؟ این دکمه عملیاتی را روی سرور تکرار نمی‌کند.',()=>{wfOperation=null;closeModal();wfRender()})}
+function wfFleetCanDispatch(ownership){
+ const grants=Array.isArray(workflowData?.permissions)?workflowData.permissions:[];
+ return grants.some(g=>g.active!==false&&g.capability==='workflow.dispatch.'+ownership);
+}
+function wfFleetOwnershipOptions(selected){
+ return `${workflowData.settings.org?`<option value="org" ${selected==='org'?'selected':''}>دولتی</option>`:''}${workflowData.settings.contractor?`<option value="contractor" ${selected==='contractor'?'selected':''}>پیمان‌کار</option>`:''}`;
+}
+function wfFleetLockedNote(){
+ const ownership=document.getElementById('wfFleetOwnership')?.value||'org';
+ return wfFleetCanDispatch(ownership)?'پس از تأیید موفق مرحلهٔ اول در سرور، انتخاب خودرو و راننده در همین پنجره فعال می‌شود.':'پس از تأیید مرحلهٔ اول، تخصیص خودرو و راننده در کارتابل مسئول تخصیص فعال می‌شود.';
+}
+function wfFleetLockedText(){const el=document.getElementById('wfFleetLockedText');if(el)el.textContent=wfFleetLockedNote()}
+function wfFleetAssignmentFields(ownership){
+ if(!wfFleetCanDispatch(ownership))return `<div class="info-box info-box--info full" id="wfFleetAssignmentNote"><span class="info-box-icon" aria-hidden="true">i</span><div class="info-box-text">تأیید مرحلهٔ اول ثبت شد. تخصیص خودرو و راننده در کارتابل مسئول تخصیص انجام می‌شود.</div></div>`;
+ const vehicles=(workflowData?.vehicles||[]).filter(v=>v.ownership===ownership&&v.status==='ok');
+ if(!vehicles.length)return `<div class="info-box info-box--warning full" id="wfFleetAssignmentNote"><span class="info-box-icon" aria-hidden="true">!</span><div class="info-box-text">خودروی آمادهٔ ${ownership==='org'?'دولتی':'پیمان‌کار'} برای تخصیص وجود ندارد؛ وضعیت خودروها را بررسی کنید.</div></div>`;
+ return `<div class="form-group full"><label for="wfFleetVehicle">خودرو (${ownership==='org'?'دولتی':'پیمان‌کار'})</label><select id="wfFleetVehicle" onchange="wfFleetDrivers()">${vehicles.map(v=>`<option value="${v.id}">${esc(v.name)} — ${esc(v.plate)}</option>`).join('')}</select></div><div class="form-group full"><label for="wfFleetDriver">رانندهٔ فعال مرتبط با خودرو</label><select id="wfFleetDriver"></select></div><div id="wfFleetStep2Error" class="info-box info-box--danger full" role="alert" hidden></div><div class="wf-step-actions"><button type="button" class="btn-primary" id="wfFleetDispatchBtn" onclick="wfFleetDispatch()">ثبت تخصیص خودرو و راننده</button></div>`;
+}
+function wfFleetDrivers(){
+ const vehicleId=Number(document.getElementById('wfFleetVehicle')?.value)||0;
+ const drivers=(workflowData?.drivers||[]).filter(d=>d.vehicleId===vehicleId);
+ const select=document.getElementById('wfFleetDriver'),btn=document.getElementById('wfFleetDispatchBtn');
+ if(select)select.innerHTML=drivers.length?drivers.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join(''):'<option value="">رانندهٔ فعالی برای این خودرو ثبت نشده است</option>';
+ if(btn)btn.disabled=!drivers.length;
+}
+function wfFleetMarkApproved(r,ownership){
+ const modal=document.querySelector('.wf-fleet-dialog');if(modal){modal.dataset.ownership=ownership;modal.dataset.version=String(r.version)}
+ const step1=document.getElementById('wfFleetStep1'),step2=document.getElementById('wfFleetStep2');
+ if(step1){step1.classList.remove('is-active');step1.classList.add('is-done')}
+ const status1=document.getElementById('wfFleetStep1Status');if(status1){status1.textContent='تأیید شد';status1.className='wf-step-status is-done'}
+ const select=document.getElementById('wfFleetOwnership');if(select)select.disabled=true;
+ const btn=document.getElementById('wfFleetApproveBtn');if(btn)btn.remove();
+ const error1=document.getElementById('wfFleetStep1Error');if(error1)error1.hidden=true;
+ if(!step2)return;
+ step2.classList.remove('is-locked');step2.classList.add('is-active');step2.setAttribute('aria-disabled','false');
+ const status2=document.getElementById('wfFleetStep2Status');if(status2){status2.textContent='فعال — آمادهٔ تخصیص';status2.className='wf-step-status is-active'}
+ const body=document.getElementById('wfFleetStep2Body');if(body)body.innerHTML=wfFleetAssignmentFields(ownership);
+ if(wfFleetCanDispatch(ownership))wfFleetDrivers();
+}
+function wfOpenFleetModal(id,action){
+ const r=workflowData?.items.find(x=>x.id===id);if(!r||!r.actions.includes(action))return;
+ const approved=action==='dispatch'||r.state==='awaiting_dispatch';
+ const ownership=r.ownership||(workflowData.settings.org?'org':'contractor');
+ closeModal();
+ const step1=approved?`<div class="form-group full"><label>مسیر تخصیص</label><p class="wf-fixed-value">${ownership==='org'?'دولتی':'پیمان‌کار'}</p></div>`:`<div class="form-group full"><label for="wfFleetOwnership">مسیر تخصیص</label><select id="wfFleetOwnership" onchange="wfFleetLockedText()">${wfFleetOwnershipOptions(ownership)}</select></div><div id="wfFleetStep1Error" class="info-box info-box--danger full" role="alert" hidden></div><div class="wf-step-actions"><button type="button" class="btn-primary" id="wfFleetApproveBtn" onclick="wfFleetApprove()">تأیید مرحلهٔ اول</button></div>`;
+ document.getElementById('modalRoot').innerHTML=`<div class="modal-overlay"><section class="modal-box wf-dialog wf-fleet-dialog" role="dialog" aria-modal="true" aria-labelledby="wfFleetTitle" data-request-id="${r.id}" data-ownership="${esc(ownership)}" data-version="${r.version}">
+ <div class="modal-head"><h2 id="wfFleetTitle" class="modal-title">تأیید مسئول ناوگان و تخصیص خودرو</h2><button type="button" class="modal-close" aria-label="بستن" onclick="closeModal()">×</button></div>
+ <div class="modal-body form-grid">
+  ${wfSummaryCard(r,{modal:true})}
+  <section class="wf-modal-step ${approved?'is-done':'is-active'}" id="wfFleetStep1" data-tour="wf-fleet-step1">
+   <div class="wf-step-head"><span class="wf-step-num" aria-hidden="true">۱</span><div class="wf-step-title"><strong>مرحلهٔ اول — تأیید اولیهٔ مسئول ناوگان</strong><small>تأیید اطلاعات درخواست و انتخاب مسیر تخصیص (دولتی یا پیمان‌کار).</small></div><span class="wf-step-status ${approved?'is-done':'is-active'}" id="wfFleetStep1Status">${approved?'تأیید شد':'در انتظار تأیید'}</span></div>
+   <div class="form-grid">${step1}</div>
+  </section>
+  <section class="wf-modal-step ${approved?'is-active':'is-locked'}" id="wfFleetStep2" data-tour="wf-fleet-step2" aria-disabled="${approved?'false':'true'}">
+   <div class="wf-step-head"><span class="wf-step-num" aria-hidden="true">۲</span><div class="wf-step-title"><strong>مرحلهٔ دوم — اختصاص خودرو و راننده</strong><small>فقط پس از ثبت موفق تأیید مرحلهٔ اول در سرور فعال می‌شود.</small></div><span class="wf-step-status ${approved?'is-active':'is-locked'}" id="wfFleetStep2Status">${approved?'فعال — آمادهٔ تخصیص':'غیرفعال تا تأیید مرحلهٔ اول'}</span></div>
+   <div class="form-grid" id="wfFleetStep2Body">${approved?wfFleetAssignmentFields(ownership):`<div class="info-box info-box--muted full" id="wfFleetLockedNote"><span class="info-box-icon" aria-hidden="true">🔒</span><div class="info-box-text" id="wfFleetLockedText">${wfFleetLockedNote()}</div></div>`}</div>
+  </section>
+ </div>
+ <div class="modal-foot"><button type="button" class="btn-secondary" onclick="closeModal()">بستن</button></div>
+</section></div>`;
+ if(approved&&wfFleetCanDispatch(ownership))wfFleetDrivers();
+}
+async function wfFleetApprove(){
+ const modal=document.querySelector('.wf-fleet-dialog');const id=Number(modal?.dataset.requestId);const r=workflowData?.items.find(x=>x.id===id);
+ const err=document.getElementById('wfFleetStep1Error'),btn=document.getElementById('wfFleetApproveBtn'),select=document.getElementById('wfFleetOwnership');
+ if(!r||!select)return;
+ const ownership=select.value;
+ if(!ownership){err.hidden=false;err.textContent='مسیر تخصیص را انتخاب کنید.';return}
+ if(wfBusy||serverBusy)return;
+ const b={version:r.version,ownership},stamp=JSON.stringify(['workflow/requests/'+id+'/fleet_approve',b]);
+ if(wfOperation&&wfOperation.stamp!==stamp){showToast('warning','ابتدا نتیجهٔ ارسال قبلی را بررسی کنید.');return}
+ wfBusy=true;serverBusy=true;err.hidden=true;if(btn){btn.disabled=true;btn.textContent='در حال ثبت...'}
+ if(!wfOperation)wfOperation={stamp,key:crypto.randomUUID()};
+ let approved=false;
+ try{
+  await apiRequest('workflow/requests/'+id+'/fleet_approve','POST',b,wfOperation.key);approved=true;wfOperation=null;
+  wfBusy=false;serverBusy=false;
+  await renderWorkflowPanel(true);
+  const updated=workflowData?.items?.find(x=>x.id===id);
+  if(!updated||!['awaiting_dispatch','scheduled','enroute','delivered'].includes(updated.state))throw Error('وضعیت تازه از سرور دریافت نشد؛ دوباره بررسی کنید.');
+  wfFleetMarkApproved(updated,ownership);
+  showToast('success','تأیید مسئول ناوگان ثبت شد. اکنون خودرو و راننده را تخصیص دهید.');
+ }catch(e){
+  if(e.status){wfOperation=null;if(e.status===401)lockServerView()}
+  if(approved){err.hidden=false;err.textContent='تأیید در سرور ثبت شد، اما وضعیت تازه دریافت نشد. پنجره را ببندید و دوباره باز کنید یا صفحه را تازه کنید.'}
+  else{err.hidden=false;err.textContent=e.message||'تأیید ثبت نشد.';if(btn){btn.disabled=false;btn.textContent='تأیید مرحلهٔ اول'}}
+  showToast(approved?'warning':'error',approved?'تأیید ثبت شد؛ وضعیت تازه را بررسی کنید.':(e.message||'تأیید ثبت نشد.'));
+ }finally{wfBusy=false;serverBusy=false}
+}
+async function wfFleetDispatch(){
+ const modal=document.querySelector('.wf-fleet-dialog');const id=Number(modal?.dataset.requestId);const r=workflowData?.items?.find(x=>x.id===id);
+ const err=document.getElementById('wfFleetStep2Error'),btn=document.getElementById('wfFleetDispatchBtn');
+ if(!r)return;
+ const vehicleId=Number(document.getElementById('wfFleetVehicle')?.value)||0,driverId=Number(document.getElementById('wfFleetDriver')?.value)||0;
+ if(err)err.hidden=true;
+ if(!vehicleId){if(err){err.hidden=false;err.textContent='خودرو را انتخاب کنید.'}return}
+ if(!driverId){if(err){err.hidden=false;err.textContent='رانندهٔ فعال مرتبط با خودرو را انتخاب کنید.'}return}
+ if(wfBusy||serverBusy)return;
+ const b={version:r.version,vehicleId,driverIds:[driverId]},stamp=JSON.stringify(['workflow/requests/'+id+'/dispatch',b]);
+ if(wfOperation&&wfOperation.stamp!==stamp){showToast('warning','ابتدا نتیجهٔ ارسال قبلی را بررسی کنید.');return}
+ wfBusy=true;serverBusy=true;if(btn)btn.disabled=true;
+ if(!wfOperation)wfOperation={stamp,key:crypto.randomUUID()};
+ let committed=false;
+ try{
+  const result=await apiRequest('workflow/requests/'+id+'/dispatch','POST',b,wfOperation.key);committed=true;wfOperation=null;closeModal();
+  wfBusy=false;serverBusy=false;
+  await refreshServerState();render();await renderWorkflowPanel(true);
+  showToast('success',wfStageToast('workflow/requests/'+id+'/dispatch',result));
+ }catch(e){
+  if(e.status){wfOperation=null;if(e.status===401)lockServerView()}
+  if(err){err.hidden=false;err.textContent=committed?'عملیات ثبت شد؛ فهرست را تازه کنید.':(e.message||'تخصیص ثبت نشد.')}
+  if(btn)btn.disabled=false;
+  showToast(committed?'warning':'error',committed?'عملیات ثبت شد؛ نتیجه را با تازه‌سازی بررسی کنید.':(e.message||'تخصیص ثبت نشد.'));
+  if(!committed){wfBusy=false;serverBusy=false;try{await renderWorkflowPanel(true)}catch{}}
+ }finally{wfBusy=false;serverBusy=false}
+}
+let wfBellItems=[];
+function wfPublishBell(items){
+ wfBellItems=Array.isArray(items)?items:[];
+ window.workflowPendingItems=wfBellItems.filter(r=>Array.isArray(r.actions)&&r.actions.some(a=>['unit_approve','fleet_approve','dispatch','resubmit'].includes(a))).map(r=>({id:r.id,label:`پروندهٔ ${faNum(r.id)} — ${r.origin} ← ${r.destination}`,state:WF_STATE[r.state]||r.state}));
+ window.workflowPendingCount=window.workflowPendingItems.length;
+ if(typeof updateBell==='function')updateBell();
+}
+async function wfRefreshBellOnly(){
+ if(!currentUser||serverWorkflowVersion!==1||wfBusy||serverBusy||document.hidden)return;
+ if(currentTab==='workflow'&&workflowData){wfPublishBell(workflowData.items);return}
+ try{const d=await apiRequest('workflow');if(d?.version===1&&Array.isArray(d.items))wfPublishBell(d.items)}catch{}
+}
+setTimeout(wfRefreshBellOnly,1200);
+setInterval(wfRefreshBellOnly,30000);
 setInterval(()=>{if(!document.hidden&&currentTab==='workflow'&&currentUser&&!wfBusy&&!(window.GuideTour&&window.GuideTour.active()))renderWorkflowPanel(true)},30000);

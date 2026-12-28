@@ -9,10 +9,10 @@
       rel="stylesheet"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     />
-    <link rel="stylesheet" href="style.css?v=pilot-16-visual" />
+    <link rel="stylesheet" href="style.css?v=14050910-history" />
     <link rel="stylesheet" href="dashboard-soft.css?v=pilot-07B1" />
     <link rel="stylesheet" href="header-nav.css?v=pilot-07F" />
-    <link rel="stylesheet" href="workflow-view.css?v=pilot-16-visual" />
+    <link rel="stylesheet" href="workflow-view.css?v=14050910-history" />
     <link rel="stylesheet" href="guide-tour.css?v=pilot-16-visual" />
   </head>
   <body data-auth="locked">
@@ -471,26 +471,65 @@
 
     <section id="tab-history" class="tab-panel">
       <div class="req-list-card">
-        <div class="req-list-head">
+        <div class="req-list-head history-head">
           <span>سوابق سفرها</span>
-          <select
-            id="historyFilter"
-            class="history-select"
-            onchange="applyHistoryFilter()"
-          ></select>
+          <span id="historyCount" class="history-count" aria-live="polite"></span>
         </div>
-        <table class="req-table">
-          <thead>
-            <tr>
-              <th>تاریخ</th>
-              <th>مسیر</th>
-              <th>زمان</th>
-              <th>خودرو</th>
-              <th>وضعیت</th>
-            </tr>
-          </thead>
-          <tbody id="historyTbody"></tbody>
-        </table>
+        <div class="history-toolbar" role="search" aria-label="جستجو و فیلتر سوابق">
+          <div class="form-group history-search">
+            <label for="historySearch">جستجو</label>
+            <input id="historySearch" type="search" placeholder="مسیر، واحد، خودرو، پلاک، ثبت‌کننده..." oninput="applyHistoryFilter()">
+          </div>
+          <div class="form-group">
+            <label for="historyFilter">تاریخ</label>
+            <select id="historyFilter" class="history-select" onchange="applyHistoryFilter()"></select>
+          </div>
+          <div class="form-group">
+            <label for="historyUnitFilter">واحد سازمانی</label>
+            <select id="historyUnitFilter" class="history-select" onchange="applyHistoryFilter()"></select>
+          </div>
+          <div class="form-group">
+            <label for="historySort">مرتب‌سازی</label>
+            <select id="historySort" class="history-select" onchange="applyHistoryFilter()">
+              <option value="date_desc">تاریخ: جدیدترین</option>
+              <option value="date_asc">تاریخ: قدیمی‌ترین</option>
+              <option value="time_desc">ساعت: دیرترین</option>
+              <option value="time_asc">ساعت: زودترین</option>
+              <option value="car">نام خودرو</option>
+              <option value="unit">نام واحد</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="historyPageSize">تعداد در صفحه</label>
+            <select id="historyPageSize" class="history-select" onchange="applyHistoryFilter()">
+              <option value="10">۱۰</option>
+              <option value="20">۲۰</option>
+              <option value="50">۵۰</option>
+            </select>
+          </div>
+          <div class="history-export">
+            <button type="button" class="btn-secondary" onclick="exportHistoryXlsx()">خروجی XLSX</button>
+            <button type="button" class="btn-secondary" onclick="exportHistoryPdf()">خروجی PDF</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="req-table">
+            <thead>
+              <tr>
+                <th>تاریخ</th>
+                <th>مسیر</th>
+                <th>واحد سازمانی</th>
+                <th>زمان</th>
+                <th>خودرو</th>
+                <th>پلاک</th>
+                <th>ثبت‌کننده</th>
+                <th>وضعیت</th>
+              </tr>
+            </thead>
+            <tbody id="historyTbody"></tbody>
+          </table>
+        </div>
+        <div id="historyPagination" class="history-pagination" aria-label="صفحه‌بندی سوابق"></div>
       </div>
     </section>
 
@@ -513,8 +552,9 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <div id="toastRoot"></div>
     <script src="pickers.js?v=14050723-mysql"></script>
-    <script src="app.js?v=pilot-16-visual"></script>
-    <script src="workflow.js?v=pilot-16-visual"></script>
-    <script src="guide-tour.js?v=pilot-14-guide-once"></script>
+    <script src="xlsx-lite.js?v=14050910-history"></script>
+    <script src="app.js?v=14050910-history"></script>
+    <script src="workflow.js?v=14050910-history"></script>
+    <script src="guide-tour.js?v=14050910-history"></script>
   </body>
 </html>

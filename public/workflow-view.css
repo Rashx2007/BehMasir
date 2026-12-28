@@ -312,3 +312,103 @@
   .wf-summary-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .wf-progress { padding: 10px; gap: 8px; }
 }
+
+/* Unified fleet-manager approval + vehicle/driver allocation modal */
+.wf-fleet-dialog { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 24px); }
+.wf-fleet-dialog .modal-body { overflow-y: auto; align-content: start; }
+.wf-fleet-dialog .modal-foot { justify-content: flex-start; }
+.wf-modal-step {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+  border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 5%, var(--card)), var(--card));
+  transition: border-color .18s ease, background-color .18s ease, opacity .18s ease;
+}
+.wf-modal-step.is-active {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 10%, transparent);
+}
+.wf-modal-step.is-done {
+  border-color: color-mix(in srgb, var(--success) 34%, var(--border));
+  background: color-mix(in srgb, var(--success) 5%, var(--card));
+}
+.wf-modal-step.is-locked {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--text-muted) 30%, var(--border));
+  background: color-mix(in srgb, var(--text-muted) 4%, var(--card));
+}
+.wf-step-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wf-step-num {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 13%, var(--card));
+  color: var(--primary-dark);
+  font-size: .82rem;
+  font-weight: 800;
+}
+.wf-modal-step.is-done .wf-step-num {
+  background: color-mix(in srgb, var(--success) 16%, var(--card));
+  color: var(--success);
+}
+.wf-modal-step.is-locked .wf-step-num {
+  background: color-mix(in srgb, var(--text-muted) 13%, var(--card));
+  color: var(--text-muted);
+}
+.wf-step-title { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.wf-step-title strong { color: var(--text); font-size: .92rem; line-height: 1.6; }
+.wf-step-title small { color: var(--text-muted); font-size: .78rem; line-height: 1.7; }
+.wf-step-status {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--text-muted) 26%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-muted) 7%, var(--card));
+  color: var(--text-muted);
+  font-size: .74rem;
+  font-weight: 700;
+  line-height: 1.7;
+}
+.wf-step-status.is-active {
+  border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  color: color-mix(in srgb, var(--primary-dark) 80%, var(--text));
+}
+.wf-step-status.is-done {
+  border-color: color-mix(in srgb, var(--success) 36%, var(--border));
+  background: color-mix(in srgb, var(--success) 12%, var(--card));
+  color: color-mix(in srgb, var(--success) 78%, var(--text));
+}
+.wf-modal-step .form-grid { gap: 10px; }
+.wf-step-actions { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; }
+.wf-fixed-value {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+  color: var(--text);
+  font-weight: 700;
+}
+.wf-fleet-dialog .info-box { margin: 0; }
+[data-theme="dark"] .wf-step-num { color: var(--primary); }
+[data-theme="dark"] .wf-step-status.is-active { color: var(--primary); }
+[data-theme="dark"] .wf-modal-step { background: color-mix(in srgb, var(--primary) 6%, var(--card)); }
+@media (max-width: 560px) {
+  .wf-modal-step { padding: 11px; }
+  .wf-step-status { margin-inline-start: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wf-modal-step { transition: none; }
+}

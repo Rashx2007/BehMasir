@@ -361,6 +361,11 @@ const todayStr = () =>
   }).format(new Date());
 let history = state.history || [];
 let historyFilter = "all";
+let historyUnitFilter = "all";
+let historySearch = "";
+let historySort = "date_desc";
+let historyPageSize = 10;
+let historyPage = 1;
 
 // سازگاری با کد قبلی: cars با samples تعبیه‌شده (مشتق‌شده، نه منبع اصلی داده)
 function getCarsWithSamples() {
@@ -889,45 +894,242 @@ function renderRequests() {
           })
           .join("");
 }
+function historyRequesterName(h) {
+  const user = appUsers.find((u) => u.id === h.requesterUserId);
+  return user ? userDisplayName(user) || "—" : "—";
+}
+function historyVisibleRows() {
+  return history.filter(canSeeSample);
+}
+function historyFilteredRows() {
+  const faDate = (d) => formatRouteDate(d);
+  const query = historySearch.trim().toLowerCase();
+  const rows = historyVisibleRows().filter((h) => {
+    if (historyFilter !== "all" && h.date !== historyFilter) return false;
+    if (historyUnitFilter !== "all" && String(h.unit || "") !== historyUnitFilter) return false;
+    if (!query) return true;
+    return [
+      h.origin,
+      h.destination,
+      h.unit,
+      h.carName,
+      h.plate,
+      h.time,
+      h.date,
+      faDate(h.date),
+      historyRequesterName(h),
+    ].some((value) => String(value || "").toLowerCase().includes(query));
+  });
+  const cmpText = (a, b) => String(a || "").localeCompare(String(b || ""), "fa");
+  const sorters = {
+    date_asc: (a, b) =>
+      String(a.date || "").localeCompare(String(b.date || "")) ||
+      String(a.time || "").localeCompare(String(b.time || "")) ||
+      Number(a.id) - Number(b.id),
+    date_desc: (a, b) =>
+      String(b.date || "").localeCompare(String(a.date || "")) ||
+      String(b.time || "").localeCompare(String(a.time || "")) ||
+      Number(b.id) - Number(a.id),
+    time_asc: (a, b) => String(a.time || "").localeCompare(String(b.time || "")) || Number(a.id) - Number(b.id),
+    time_desc: (a, b) => String(b.time || "").localeCompare(String(a.time || "")) || Number(b.id) - Number(a.id),
+    car: (a, b) => cmpText(a.carName, b.carName) || Number(b.id) - Number(a.id),
+    unit: (a, b) => cmpText(a.unit, b.unit) || Number(b.id) - Number(a.id),
+  };
+  return rows.sort(sorters[historySort] || sorters.date_desc);
+}
 function renderHistory() {
   const tbody = document.getElementById("historyTbody");
   if (!tbody) return;
   const faDate = (d) => formatRouteDate(d);
-  const visibleHistory = history.filter(canSeeSample);
-  const rows =
-    historyFilter === "all"
-      ? visibleHistory
-      : visibleHistory.filter((h) => h.date === historyFilter);
-  tbody.innerHTML =
-    rows.length === 0
-      ? '<tr><td colspan="5" class="empty-state">موردی ثبت نشده</td></tr>'
-      : rows
-          .map(
-            (h) => `<tr>
-      <td>${faDate(h.date)}</td>
-      <td class="req-route">${esc(h.origin)} ← ${esc(h.destination)}${h.unit ? `<div class="req-unit">${esc(h.unit)}</div>` : ""}</td>
-      <td><span class="time-chip">${h.time}</span></td>
-      <td>${esc(h.carName)}</td>
-      <td><span class="badge badge-green">انجام‌شده</span></td>
-    </tr>`,
-          )
-          .join("");
+  const visibleHistory = historyVisibleRows();
   const sel = document.getElementById("historyFilter");
   if (sel) {
-    const dates = [...new Set(visibleHistory.map((h) => h.date))];
+    const dates = [...new Set(visibleHistory.map((h) => h.date).filter(Boolean))].sort().reverse();
+    if (historyFilter !== "all" && !dates.includes(historyFilter)) historyFilter = "all";
     sel.innerHTML =
       `<option value="all">همه روزها</option>` +
       dates
         .map(
           (d) =>
-            `<option value="${d}" ${historyFilter === d ? "selected" : ""}>${faDate(d)}</option>`,
+            `<option value="${esc(d)}" ${historyFilter === d ? "selected" : ""}>${faDate(d)}</option>`,
         )
         .join("");
   }
+  const unitSel = document.getElementById("historyUnitFilter");
+  if (unitSel) {
+    const units = [...new Set(visibleHistory.map((h) => h.unit).filter(Boolean))].sort(
+      (a, b) => String(a).localeCompare(String(b), "fa"),
+    );
+    if (historyUnitFilter !== "all" && !units.includes(historyUnitFilter)) historyUnitFilter = "all";
+    unitSel.innerHTML =
+      `<option value="all">همه واحدها</option>` +
+      units
+        .map(
+          (u) =>
+            `<option value="${esc(u)}" ${historyUnitFilter === u ? "selected" : ""}>${esc(u)}</option>`,
+        )
+        .join("");
+  }
+  const rows = historyFilteredRows();
+  const pageSize = Math.max(1, Number(historyPageSize) || 10);
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+  historyPage = Math.min(Math.max(1, historyPage), pages);
+  const start = (historyPage - 1) * pageSize;
+  const pageRows = rows.slice(start, start + pageSize);
+  tbody.innerHTML =
+    pageRows.length === 0
+      ? '<tr><td colspan="8" class="empty-state">موردی با این فیلترها ثبت نشده</td></tr>'
+      : pageRows
+          .map(
+            (h) => `<tr>
+      <td>${faDate(h.date)}</td>
+      <td class="req-route">${esc(h.origin)} ← ${esc(h.destination)}</td>
+      <td>${esc(h.unit || "—")}</td>
+      <td><span class="time-chip">${esc(h.time || "—")}</span></td>
+      <td>${esc(h.carName || "—")}</td>
+      <td dir="ltr">${esc(h.plate || "—")}</td>
+      <td>${esc(historyRequesterName(h))}</td>
+      <td><span class="badge badge-green">انجام‌شده</span></td>
+    </tr>`,
+          )
+          .join("");
+  const count = document.getElementById("historyCount");
+  if (count)
+    count.textContent = rows.length
+      ? `${rows.length.toLocaleString("fa-IR")} سابقه — صفحهٔ ${historyPage.toLocaleString("fa-IR")} از ${pages.toLocaleString("fa-IR")}`
+      : "۰ سابقه";
+  const pagination = document.getElementById("historyPagination");
+  if (pagination) {
+    pagination.innerHTML =
+      pages <= 1
+        ? ""
+        : `<button type="button" class="btn-secondary" ${historyPage <= 1 ? "disabled" : ""} onclick="goHistoryPage(${historyPage - 1})">صفحهٔ قبل</button>
+           <span>صفحهٔ ${historyPage.toLocaleString("fa-IR")} از ${pages.toLocaleString("fa-IR")}</span>
+           <button type="button" class="btn-secondary" ${historyPage >= pages ? "disabled" : ""} onclick="goHistoryPage(${historyPage + 1})">صفحهٔ بعد</button>`;
+  }
+}
+function goHistoryPage(page) {
+  historyPage = Number(page) || 1;
+  renderHistory();
+  document.getElementById("tab-history")?.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 function applyHistoryFilter() {
-  historyFilter = document.getElementById("historyFilter").value;
+  historyFilter = document.getElementById("historyFilter")?.value || "all";
+  historyUnitFilter = document.getElementById("historyUnitFilter")?.value || "all";
+  historySearch = document.getElementById("historySearch")?.value || "";
+  historySort = document.getElementById("historySort")?.value || "date_desc";
+  historyPageSize = Number(document.getElementById("historyPageSize")?.value) || 10;
+  historyPage = 1;
   renderHistory();
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+function historyExportRows() {
+  const rows = historyFilteredRows();
+  if (!rows.length) {
+    showToast("warning", "برای خروجی، حداقل یک سابقه با فیلتر فعلی لازم است.");
+    return null;
+  }
+  return rows;
+}
+function historyFilterSummary() {
+  const parts = [];
+  if (historyFilter !== "all") parts.push(`تاریخ: ${formatRouteDate(historyFilter)}`);
+  if (historyUnitFilter !== "all") parts.push(`واحد: ${historyUnitFilter}`);
+  if (historySearch.trim()) parts.push(`جستجو: ${historySearch.trim()}`);
+  return parts.length ? parts.join(" | ") : "همهٔ سوابق قابل مشاهده";
+}
+function exportHistoryXlsx() {
+  const rows = historyExportRows();
+  if (!rows) return;
+  if (!window.XlsxLite?.buildXlsx) {
+    showToast("error", "ابزار خروجی XLSX بارگذاری نشده است.");
+    return;
+  }
+  const data = [
+    [
+      "شماره درخواست",
+      "تاریخ",
+      "مسیر",
+      "واحد سازمانی",
+      "زمان",
+      "خودرو",
+      "پلاک",
+      "ثبت‌کننده",
+      "وضعیت",
+    ],
+    ...rows.map((h) => [
+      h.id,
+      formatRouteDate(h.date),
+      `${h.origin || ""} ← ${h.destination || ""}`,
+      h.unit || "",
+      h.time || "",
+      h.carName || "",
+      h.plate || "",
+      historyRequesterName(h),
+      "انجام‌شده",
+    ]),
+  ];
+  try {
+    const bytes = window.XlsxLite.buildXlsx([
+      { name: "سوابق سفرها", rows: data },
+      { name: "فیلترها", rows: [["شرح فیلتر"], [historyFilterSummary()]] },
+    ]);
+    const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
+    downloadBlob(
+      new Blob([bytes], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      `behmasir-history-${stamp}.xlsx`,
+    );
+    showToast("success", `${rows.length.toLocaleString("fa-IR")} سابقه به XLSX خروجی شد.`);
+  } catch (e) {
+    showToast("error", "ساخت خروجی XLSX ناموفق بود.");
+  }
+}
+function exportHistoryPdf() {
+  const rows = historyExportRows();
+  if (!rows) return;
+  const win = window.open("", "_blank", "width=1000,height=760");
+  if (!win) {
+    showToast("error", "مرورگر پنجرهٔ خروجی را باز نکرد؛ اجازهٔ بازشدن پنجره را فعال کنید.");
+    return;
+  }
+  const faDate = (d) => formatRouteDate(d);
+  const bodyRows = rows
+    .map(
+      (h) => `<tr><td>${esc(h.id)}</td><td>${faDate(h.date)}</td><td>${esc(h.origin)} ← ${esc(h.destination)}</td><td>${esc(h.unit || "—")}</td><td>${esc(h.time || "—")}</td><td>${esc(h.carName || "—")}</td><td dir="ltr">${esc(h.plate || "—")}</td><td>${esc(historyRequesterName(h))}</td><td>انجام‌شده</td></tr>`,
+    )
+    .join("");
+  win.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>سوابق سفرها — بهمسیر</title><style>
+    @page { size: A4 landscape; margin: 12mm; }
+    body { font-family: Vazirmatn, Tahoma, sans-serif; color: #173a35; font-size: 11px; }
+    h1 { margin: 0 0 4px; font-size: 18px; }
+    .meta { color: #486760; margin: 0 0 12px; line-height: 1.8; }
+    .hint { background: #eef7f5; border: 1px solid #d6e4e1; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #b9cfcb; padding: 5px 6px; text-align: right; vertical-align: top; }
+    th { background: #e4f3f0; }
+    tr { break-inside: avoid; }
+    @media print { .hint { display: none; } }
+  </style></head><body>
+  <h1>سوابق سفرها — سامانه مدیریت ناوگان خودروها (بهمسیر)</h1>
+  <p class="meta">تاریخ تهیه: ${esc(new Date().toLocaleString("fa-IR"))} | تعداد سوابق: ${rows.length.toLocaleString("fa-IR")} | فیلتر: ${esc(historyFilterSummary())}</p>
+  <div class="hint">در پنجرهٔ چاپ، برای ذخیره به‌صورت PDF گزینهٔ «Save as PDF» یا «ذخیره به‌صورت PDF» را انتخاب کنید.</div>
+  <table><thead><tr><th>شماره</th><th>تاریخ</th><th>مسیر</th><th>واحد سازمانی</th><th>زمان</th><th>خودرو</th><th>پلاک</th><th>ثبت‌کننده</th><th>وضعیت</th></tr></thead><tbody>${bodyRows}</tbody></table>
+  </body></html>`);
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 400);
 }
 
 // ─── Actions ───
@@ -1465,9 +1667,16 @@ async function fleetWrite(path, data, key, success) {
 }
 
 // ─── اعلان‌ها ───
+function workflowAlerts() {
+  return (window.workflowPendingItems || []).map((item) => ({
+    icon: "📋",
+    text: `در انتظار اقدام شما: ${item.label} (${item.state})`,
+    tab: "workflow",
+  }));
+}
 function getAlerts() {
-  if (!canAccess("fleet.read")) return [];
-  const alerts = [];
+  const alerts = workflowAlerts();
+  if (!canAccess("fleet.read")) return alerts;
   samples.forEach((s) => {
     if (
       s.status !== "delivered" &&
@@ -1487,27 +1696,30 @@ function getAlerts() {
   return alerts;
 }
 function updateBell() {
-  if (!canAccess("fleet.read")) {
-    const badge = document.getElementById("bellBadge");
-    if (badge) badge.style.display = "none";
-    return;
-  }
   const badge = document.getElementById("bellBadge");
   if (!badge) return;
   const n = getAlerts().length;
+  const previous = Number(badge.dataset.count || 0);
   badge.style.display = n ? "flex" : "none";
   badge.textContent = n.toLocaleString("fa-IR");
+  if (n > previous) {
+    badge.classList.remove("bell-pulse");
+    void badge.offsetWidth;
+    badge.classList.add("bell-pulse");
+    setTimeout(() => badge.classList.remove("bell-pulse"), 1400);
+  }
+  badge.dataset.count = String(n);
 }
 function openAlertsModal() {
-  if (!requireAccess("fleet.read")) return;
+  if (!currentUser) return;
   const alerts = getAlerts();
   document.getElementById("modalRoot").innerHTML = `<div class="modal-overlay">
-    <div class="modal-box" style="max-width:440px">
+    <div class="modal-box" style="max-width:460px">
       <div class="modal-head"><div class="modal-title">🔔 اعلان‌ها</div><button class="modal-close" onclick="closeModal()">✕</button></div>
       <div class="modal-body">${
         alerts.length === 0
           ? '<div class="empty-state">اعلانی وجود ندارد ✔</div>'
-          : `<div class="alert-list">${alerts.map((a) => `<div class="alert-item">${a.icon} ${esc(a.text)}</div>`).join("")}</div>`
+          : `<div class="alert-list">${alerts.map((a) => a.tab ? `<button type="button" class="alert-item alert-item--link" onclick="closeModal();switchTab('${a.tab}')">${a.icon} ${esc(a.text)}</button>` : `<div class="alert-item">${a.icon} ${esc(a.text)}</div>`).join("")}</div>`
       }</div>
     </div></div>`;
 }
@@ -2580,7 +2792,7 @@ function clearProtectedContent() {
   ].forEach((id) => document.getElementById(id)?.replaceChildren());
 }
 function userDisplayName(user) {
-  return String(user?.name || user?.username || "").trim();
+  return String(user?.name || user?.unit || user?.roleTitle || "").trim();
 }
 function applyRoleVisibility() {
   const tabs = allowedTabs();
@@ -2608,7 +2820,13 @@ function applyRoleVisibility() {
   document.querySelectorAll(".tab-panel").forEach((panel) => {
     panel.hidden = !tabs.includes(panel.id.replace("tab-", ""));
   });
-  document.querySelector(".bell-btn").hidden = !canAccess("fleet.read");
+  document.querySelector(".bell-btn").hidden =
+    !canAccess("fleet.read") &&
+    !(
+      typeof serverWorkflowVersion !== "undefined" &&
+      serverWorkflowVersion === 1 &&
+      currentUser?.role !== "driver"
+    );
   const userLabel = document.getElementById("currentUserLabel");
   const name = currentUser
     ? String(userDisplayName(currentUser) || "").trim()
@@ -2616,9 +2834,8 @@ function applyRoleVisibility() {
   const role = currentUser
     ? currentUser.roleTitle || ROLE_LABELS[currentUser.role] || "نقش ناشناخته"
     : "";
-  const username = currentUser ? String(currentUser.username || "").trim() : "";
   userLabel.textContent = currentUser
-    ? `${name || username}${username && username !== name ? ` (${username})` : ""}${name === role ? "" : ` · ${role}`}`
+    ? `${name || "کاربر"}${name === role ? "" : ` · ${role}`}`
     : "ورود به سامانه";
   userLabel.dataset.tooltip = userLabel.textContent;
 }
@@ -2683,6 +2900,17 @@ async function loginLocal(event) {
 }
 function enterLocalApp() {
   historyFilter = "all";
+  historyUnitFilter = "all";
+  historySearch = "";
+  historySort = "date_desc";
+  historyPageSize = 10;
+  historyPage = 1;
+  const searchBox = document.getElementById("historySearch");
+  if (searchBox) searchBox.value = "";
+  const sortBox = document.getElementById("historySort");
+  if (sortBox) sortBox.value = "date_desc";
+  const sizeBox = document.getElementById("historyPageSize");
+  if (sizeBox) sizeBox.value = "10";
   missionFilter = "current";
   document.getElementById("formAlert").replaceChildren();
   applyTheme(
@@ -2888,6 +3116,59 @@ function renderUsersPanel() {
   ${currentUser?.role === "admin" ? '<div class="admin-reminder" role="note"><strong>مدیر سیستم:</strong> برای اختصاص نقش و مجوز به کاربران، نقش هر کاربر را از همین بخش (دکمهٔ «ویرایش و تغییر رمز») تعیین کنید؛ مجوزهای گردش درخواست و تعیین تأییدکننده در بخش «گردش درخواست» ← دکمهٔ «تعریف مجوز / تأییدکننده» انجام می‌شود.</div>' : ""}
   <div class="management-card user-grid">${appUsers.map((u) => `<article class="account-card"><div class="account-title"><h3>${esc(userDisplayName(u))}</h3><span class="badge ${u.active ? "badge-green" : "badge-red"}">${u.active ? "فعال" : "غیرفعال"}</span></div><p dir="ltr" class="username">${esc(u.username)}</p><p>${esc(u.roleTitle || ROLE_LABELS[u.role] || "نقش نامعتبر")}</p>${u.role === "requester" ? `<p>واحد: ${esc(u.unit || "—")}</p>` : ""}${u.role === "driver" ? `<p>خودرو: ${esc((u.vehicleIds || []).map((id) => vehicles.find((v) => v.id === id)?.name || "حذف‌شده").join("، ") || "بدون تخصیص")}</p>` : ""}<button class="quiet-button" ${!Object.hasOwn(ROLE_LABELS, u.role) ? 'disabled title="مدیریت این نقش در فرم قدیمی پشتیبانی نمی‌شود"' : ""} onclick="openUserForm(${u.id})">ویرایش و تغییر رمز</button></article>`).join("")}</div>`;
 }
+let ufSelectedVehicles = [];
+const ufVehicleLabel = (v) => `${v.name}${v.plate ? ` — ${v.plate}` : ""}${v.status !== "ok" ? " (غیرفعال)" : ""}`;
+function driverVehicleChoices() {
+  return vehicles.filter((v) => v.status === "ok" || ufSelectedVehicles.includes(v.id));
+}
+function renderDriverVehiclePicker() {
+  const list = driverVehicleChoices();
+  const dl = document.getElementById("uf_vehicleOptions");
+  if (dl)
+    dl.innerHTML = list
+      .filter((v) => !ufSelectedVehicles.includes(v.id))
+      .map((v) => `<option value="${esc(ufVehicleLabel(v))}"></option>`)
+      .join("");
+  const box = document.getElementById("uf_vehicleSelected");
+  if (box)
+    box.innerHTML = ufSelectedVehicles
+      .map((vehicleId) => {
+        const v = vehicles.find((x) => x.id === vehicleId);
+        if (!v) return "";
+        return `<span class="chip">${esc(ufVehicleLabel(v))}<button type="button" onclick="removeDriverVehicle(${v.id})" aria-label="حذف ${esc(v.name)}">×</button></span>`;
+      })
+      .join("");
+}
+function addDriverVehicleByName(value) {
+  const normalize = (s) => String(s || "").replace(/\s+/g, " ").trim();
+  const label = normalize(value);
+  if (!label) return;
+  const list = driverVehicleChoices();
+  const v =
+    list.find((x) => normalize(ufVehicleLabel(x)) === label) ||
+    list.find(
+      (x) =>
+        normalize(x.name) === label ||
+        normalize(x.plate) === label ||
+        normalize(ufVehicleLabel(x)).includes(label),
+    );
+  if (!v) {
+    showToast("error", "خودروی معتبر و آماده به کاری با این مشخصات پیدا نشد.");
+    return;
+  }
+  if (ufSelectedVehicles.includes(v.id)) {
+    showToast("info", "این خودرو قبلاً انتخاب شده است.");
+    return;
+  }
+  ufSelectedVehicles.push(v.id);
+  const input = document.getElementById("uf_vehicleSearch");
+  if (input) input.value = "";
+  renderDriverVehiclePicker();
+}
+function removeDriverVehicle(id) {
+  ufSelectedVehicles = ufSelectedVehicles.filter((x) => x !== id);
+  renderDriverVehiclePicker();
+}
 function openUserForm(id) {
   if (!requireAccess("users.write")) return;
   const foundUser = appUsers.find((x) => x.id === id);
@@ -2904,10 +3185,11 @@ function openUserForm(id) {
     vehicleIds: [],
     active: true,
   };
+  ufSelectedVehicles = Array.isArray(u.vehicleIds) ? [...u.vehicleIds] : [];
   document.getElementById("modalRoot").innerHTML =
     `<div class="modal-overlay"><div class="modal-box"><div class="modal-head"><h2 class="modal-title">${id ? "ویرایش کاربر" : "کاربر جدید"}</h2><button class="modal-close" aria-label="بستن" onclick="closeModal()">×</button></div>
   <form onsubmit="event.preventDefault();saveUserForm(${id || "null"})"><div class="modal-body form-grid">
-  <div class="form-group"><label for="uf_name">نام کامل</label><input id="uf_name" type="text" maxlength="80" value="${esc(userDisplayName(u))}" required></div>
+  <div class="form-group"><label for="uf_name">نام کامل</label><input id="uf_name" type="text" maxlength="80" value="${esc(u.name || "")}" required></div>
   <div class="form-group"><label for="uf_username">نام کاربری لاتین</label><input id="uf_username" type="text" dir="ltr" autocomplete="off" maxlength="32" value="${esc(u.username)}" required></div>
   <div class="form-group"><label for="uf_role">نقش</label><select id="uf_role" data-editing="${id || ""}" onchange="toggleUserFields()">${Object.entries(
     ROLE_LABELS,
@@ -2917,10 +3199,11 @@ function openUserForm(id) {
       const disable = value === "dispatcher" && occupied;
       return `<option value="${value}" ${u.role === value ? "selected" : ""} ${disable ? "disabled" : ""}>${label}${value === "admin" && occupied ? " (جایگزینی مدیر فعلی)" : ""}</option>`;
     })
-    .join("")}</select><small id="uf_adminReplace" hidden style="display:block;font-size:12.5px;line-height:1.7;color:var(--primary-dark);background:var(--surface-soft,#f5faf9);border:1px solid var(--border,#d6e4e1);border-radius:8px;padding:6px 9px"></small><small id="uf_roleHelp" style="font-size:13px;line-height:1.6;color:var(--text-muted)">فقط یک مدیر سیستم فعال و یک مسئول ناوگان فعال می‌تواند وجود داشته باشد. مدیر فعال نمی‌تواند نقش خود را تغییر دهد یا حساب خود را غیرفعال کند؛ برای تغییر نقش او، مدیر فعال باید در همین بخش نقش «مدیر سیستم» را به کاربر فعال دیگری بدهد تا جایگزینی خودکار انجام شود. کاربران دیگر به این بخش دسترسی ندارند. برای «مسئول ناوگان»، ابتدا کاربر فعال آن نقش را غیرفعال کنید.</small></div>
-  <div class="form-group"><label for="uf_password">${id ? "رمز جدید؛ خالی یعنی بدون تغییر" : "رمز عبور؛ حداقل ۸ نویسه، شامل حرف بزرگ و کوچک انگلیسی، رقم و علامت خاص"}</label><input id="uf_password" type="password" oninput="this.setCustomValidity('')" autocomplete="new-password" minlength="8" maxlength="128" ${id ? "" : "required"}></div>
+    .join("")}</select><small id="uf_adminReplace" hidden style="display:block;font-size:12.5px;line-height:1.7;color:var(--primary-dark);background:var(--surface-soft,#f5faf9);border:1px solid var(--border,#d6e4e1);border-radius:8px;padding:6px 9px"></small></div>
+  <div class="form-group"><label for="uf_password">${id ? "رمز جدید" : "رمز عبور"}</label><input id="uf_password" type="password" aria-describedby="uf_passwordHelp" oninput="this.setCustomValidity('')" autocomplete="new-password" minlength="8" maxlength="128" ${id ? "" : "required"}><small id="uf_passwordHelp" class="field-hint">${id ? "خالی یعنی بدون تغییر. " : ""}حداقل ۸ نویسه، شامل حرف بزرگ و کوچک انگلیسی، رقم و علامت خاص.</small></div>
+  <div id="uf_roleHelp" class="info-box info-box--info full" role="note" hidden><span class="info-box-icon" aria-hidden="true">i</span><div class="info-box-text"></div></div>
   <div class="form-group full" id="uf_unitWrap"><label for="uf_unit">واحد درخواست‌کننده</label><select id="uf_unit">${requesterUnits.map((unit) => `<option value="${esc(unit)}" ${u.unit === unit ? "selected" : ""}>${esc(unit)}</option>`).join("")}</select></div>
-  <fieldset class="form-group full" id="uf_vehicleWrap"><legend>خودروهای تخصیص‌یافته به راننده</legend><div class="assignment-grid">${vehicles.map((v) => `<label><input type="checkbox" name="uf_vehicle" value="${v.id}" ${u.vehicleIds?.includes(v.id) ? "checked" : ""}>${esc(v.name)}</label>`).join("")}</div></fieldset>
+  <fieldset class="form-group full" id="uf_vehicleWrap"><legend>خودروهای تخصیص‌یافته به راننده</legend><div class="autocomplete-field"><label class="sr-only" for="uf_vehicleSearch">جستجوی خودرو</label><input id="uf_vehicleSearch" type="search" list="uf_vehicleOptions" placeholder="جستجوی خودرو بر اساس نام یا پلاک..." autocomplete="off" onchange="addDriverVehicleByName(this.value)"><datalist id="uf_vehicleOptions"></datalist><div id="uf_vehicleSelected" class="chips" aria-live="polite"></div><small class="field-hint">فقط خودروهای آماده به کار قابل انتخاب‌اند. برای حذف، روی × کنار نام خودرو بزنید.</small></div></fieldset>
   <label class="checkbox-row full"><input id="uf_active" type="checkbox" ${u.active ? "checked" : ""}>حساب فعال باشد</label>
   </div><div class="modal-foot"><button type="button" class="btn-secondary" onclick="closeModal()">انصراف</button><button class="btn-primary" id="saveUserButton" type="submit">ذخیرهٔ کاربر</button></div></form></div></div>`;
   toggleUserFields();
@@ -2929,15 +3212,27 @@ function toggleUserFields() {
   const select = document.getElementById("uf_role"), role = select.value;
   document.getElementById("uf_unitWrap").hidden = !["requester", "unit_manager"].includes(role);
   document.getElementById("uf_vehicleWrap").hidden = role !== "driver";
+  const id = select.dataset.editing ? Number(select.dataset.editing) : null;
   const note = document.getElementById("uf_adminReplace");
+  const holder = appUsers.find((x) => x.active && x.role === "admin" && x.id !== id);
   if (note) {
-    const id = select.dataset.editing ? Number(select.dataset.editing) : null;
-    const holder = appUsers.find((x) => x.active && x.role === "admin" && x.id !== id);
     note.hidden = !(role === "admin" && holder);
     note.textContent = holder
       ? `با ذخیره، مدیر سیستم فعال فعلی (${userDisplayName(holder)}) غیرفعال می‌شود و این حساب جایگزین او می‌شود. اگر مدیر فعلی خودتان هستید، پس از ذخیره از حساب خارج می‌شوید.`
       : "";
   }
+  const help = document.getElementById("uf_roleHelp");
+  if (help) {
+    let message = "";
+    if (id === currentUser?.id && currentUser?.role === "admin")
+      message = "نقش و وضعیت حساب مدیر فعال قابل تغییر نیست. برای جابه‌جایی نقش مدیر، نقش «مدیر سیستم» را به یک کاربر فعال دیگر بدهید.";
+    else if (role === "dispatcher")
+      message = "فقط یک حساب فعال می‌تواند نقش مسئول ناوگان داشته باشد؛ برای تغییر، ابتدا حساب فعال فعلی این نقش را غیرفعال کنید.";
+    help.hidden = !message;
+    const text = help.querySelector(".info-box-text");
+    if (text) text.textContent = message;
+  }
+  if (role === "driver") renderDriverVehiclePicker();
 }
 function validatePasswordField(id, optional = false) {
   const field = document.getElementById(id), value = field.value;
@@ -2959,13 +3254,12 @@ async function saveUserForm(id) {
     password: document.getElementById("uf_password").value,
     unit:
       ["requester", "unit_manager"].includes(role) ? document.getElementById("uf_unit").value : null,
-    vehicleIds:
-      role === "driver"
-        ? [...document.querySelectorAll("[name=uf_vehicle]:checked")].map((x) =>
-            Number(x.value),
-          )
-        : [],
+    vehicleIds: role === "driver" ? [...ufSelectedVehicles] : [],
   };
+  if (role === "driver" && ufSelectedVehicles.length === 0) {
+    showToast("error", "حداقل یک خودروی آماده به کار برای راننده انتخاب کنید.");
+    return;
+  }
   if (id) b.version = appUsers.find((x) => x.id === id)?.version;
   const replaceSelf = role === "admin" && b.active && appUsers.some((x) => x.active && x.role === "admin" && x.id !== id && x.id === currentUser?.id);
   if (replaceSelf) {
