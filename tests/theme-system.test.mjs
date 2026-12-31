@@ -152,6 +152,10 @@ test("all palettes and status colors meet WCAG AA contrast", async () => {
         `${family} ${mode} primary on card`,
       );
       assert.ok(
+        contrast(tokens["--p-accent-foreground"], tokens["--p-accent"]) >= 4.5,
+        `${family} ${mode} accent foreground`,
+      );
+      assert.ok(
         contrast(tokens["--p-text"], tokens["--p-bg"]) >= 4.5,
         `${family} ${mode} text on background`,
       );
