@@ -125,11 +125,13 @@ const COLOR_THEMES = [
   "charcoal-silver",
   "multicolor",
 ];
+const PAGE_BANNERS = ["off", "fleet", "organization", "geometric"];
 export function preferences(p) {
   const out = {
     theme: null,
     appearance: null,
     colorTheme: null,
+    banner: null,
     dismissedGuides: [],
     hideModalCloseHelp: false,
     guideVersion: 0,
@@ -142,6 +144,8 @@ export function preferences(p) {
     out.appearance = choice(p.appearance, APPEARANCE_MODES);
   if (p?.colorTheme !== null && p?.colorTheme !== undefined)
     out.colorTheme = choice(p.colorTheme, COLOR_THEMES);
+  if (p?.banner !== null && p?.banner !== undefined)
+    out.banner = choice(p.banner, PAGE_BANNERS);
   if (p?.dismissedGuides) {
     if (!Array.isArray(p.dismissedGuides) || p.dismissedGuides.length > GUIDE_TABS.length)
       fail(422, "تنظیمات نامعتبر است.");

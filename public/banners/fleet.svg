@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 150" fill="none">
+  <path d="M0 122 C90 112 150 132 230 120 C320 107 400 126 520 112" stroke="#000" stroke-width="3" stroke-linecap="round" opacity=".28"/>
+  <path d="M22 138 H170" stroke="#000" stroke-width="4" stroke-linecap="round" opacity=".2"/>
+  <path d="M210 138 H330" stroke="#000" stroke-width="4" stroke-linecap="round" opacity=".2"/>
+  <path d="M370 138 H500" stroke="#000" stroke-width="4" stroke-linecap="round" opacity=".2"/>
+  <g opacity=".88">
+    <rect x="330" y="54" width="104" height="46" rx="10" fill="#000"/>
+    <path d="M434 70 H462 C470 70 476 75 480 82 L490 98 V100 H434 Z" fill="#000" opacity=".78"/>
+    <rect x="444" y="79" width="20" height="15" rx="3" fill="#fff" opacity=".7"/>
+    <circle cx="356" cy="106" r="13" fill="#000"/>
+    <circle cx="356" cy="106" r="6" fill="#fff" opacity=".8"/>
+    <circle cx="472" cy="106" r="13" fill="#000"/>
+    <circle cx="472" cy="106" r="6" fill="#fff" opacity=".8"/>
+  </g>
+  <g opacity=".68">
+    <rect x="118" y="72" width="78" height="34" rx="8" fill="#000"/>
+    <path d="M196 82 H216 C222 82 227 86 230 92 L236 104 V105 H196 Z" fill="#000" opacity=".72"/>
+    <rect x="203" y="89" width="15" height="11" rx="2" fill="#fff" opacity=".7"/>
+    <circle cx="138" cy="109" r="10" fill="#000"/>
+    <circle cx="138" cy="109" r="4.5" fill="#fff" opacity=".8"/>
+    <circle cx="221" cy="109" r="10" fill="#000"/>
+    <circle cx="221" cy="109" r="4.5" fill="#fff" opacity=".8"/>
+  </g>
+  <g opacity=".72">
+    <path d="M60 28 C66 16 84 16 90 28 C93 38 82 48 75 56 C68 48 57 38 60 28 Z" fill="#000"/>
+    <circle cx="75" cy="30" r="5" fill="#fff" opacity=".7"/>
+    <path d="M268 22 C274 10 292 10 298 22 C301 32 290 42 283 50 C276 42 265 32 268 22 Z" fill="#000" opacity=".8"/>
+    <circle cx="283" cy="24" r="5" fill="#fff" opacity=".7"/>
+  </g>
+  <path d="M90 42 C130 58 170 54 212 40 C244 29 246 30 268 32" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9" opacity=".55"/>
+  <path d="M298 40 C330 52 352 48 384 34" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9" opacity=".55"/>
+</svg>

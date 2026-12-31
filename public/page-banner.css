@@ -1,0 +1,191 @@
+/* Optional page-top banner. All colors come from the centralized theme tokens. */
+#pageBanner.page-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 16px 24px 0;
+  padding: 18px 24px;
+  min-height: 96px;
+  max-height: 144px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 10% 20%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 55%),
+    linear-gradient(120deg, color-mix(in srgb, var(--primary) 12%, var(--card)), color-mix(in srgb, var(--accent) 8%, var(--bg)));
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+body[data-auth="locked"] > #pageBanner.page-banner {
+  display: none !important;
+}
+#pageBanner .page-banner-art {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: min(46%, 460px);
+  pointer-events: none;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  opacity: 0.5;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  z-index: -1;
+}
+#pageBanner[data-banner="fleet"] .page-banner-art {
+  -webkit-mask-image: url("banners/fleet.svg");
+  mask-image: url("banners/fleet.svg");
+}
+#pageBanner[data-banner="organization"] .page-banner-art {
+  -webkit-mask-image: url("banners/organization.svg");
+  mask-image: url("banners/organization.svg");
+}
+#pageBanner[data-banner="geometric"] .page-banner-art {
+  -webkit-mask-image: url("banners/geometric.svg");
+  mask-image: url("banners/geometric.svg");
+}
+#pageBanner .page-banner-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  max-width: min(64%, 620px);
+}
+#pageBanner .page-banner-eyebrow {
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+#pageBanner .page-banner-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--text);
+}
+#pageBanner .page-banner-sub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.8;
+}
+@media (max-width: 720px) {
+  #pageBanner.page-banner {
+    margin: 12px 16px 0;
+    padding: 13px 16px;
+    min-height: 84px;
+    max-height: 118px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+  #pageBanner .page-banner-art { width: 46%; opacity: 0.38; }
+  #pageBanner .page-banner-title { font-size: 0.94rem; }
+  #pageBanner .page-banner-sub { font-size: 0.72rem; }
+  #pageBanner .page-banner-copy { max-width: 100%; }
+}
+@media (max-width: 480px) {
+  #pageBanner .page-banner-sub { display: none; }
+  #pageBanner.page-banner { min-height: 68px; max-height: 86px; }
+}
+
+/* Settings picker for the banner image */
+.banner-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.banner-choice {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.banner-choice:hover {
+  border-color: var(--primary-border);
+  background: var(--hover-surface);
+}
+.banner-choice[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--soft-accent);
+}
+.banner-choice .theme-selected {
+  top: 5px;
+  left: 7px;
+}
+.banner-choice[aria-pressed="true"] .theme-selected {
+  display: block;
+}
+.banner-thumb {
+  display: block;
+  height: 46px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  overflow: hidden;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--primary) 12%, var(--card)), color-mix(in srgb, var(--accent) 8%, var(--bg)));
+  position: relative;
+}
+.banner-thumb-art {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  opacity: 0.55;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: 88% 88%;
+  mask-size: 88% 88%;
+}
+.banner-thumb-fleet .banner-thumb-art {
+  -webkit-mask-image: url("banners/fleet.svg");
+  mask-image: url("banners/fleet.svg");
+}
+.banner-thumb-organization .banner-thumb-art {
+  -webkit-mask-image: url("banners/organization.svg");
+  mask-image: url("banners/organization.svg");
+}
+.banner-thumb-geometric .banner-thumb-art {
+  -webkit-mask-image: url("banners/geometric.svg");
+  mask-image: url("banners/geometric.svg");
+}
+.banner-thumb-off {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  border-style: dashed;
+}
+.banner-thumb-off::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  border-top: 2px dashed var(--border-strong);
+}
+.banner-choice-names {
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  text-align: center;
+}
+.banner-choice-names small {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  direction: ltr;
+}
+@media (max-width: 640px) {
+  .banner-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

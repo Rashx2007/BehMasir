@@ -207,6 +207,7 @@ test("components consume the centralized tokens without hard-coded colors", asyn
     "header-nav.css",
     "workflow-view.css",
     "guide-tour.css",
+    "page-banner.css",
     "app.js",
     "workflow.js",
     "pickers.js",
@@ -253,6 +254,36 @@ test("preferences accept appearance and colorTheme while keeping legacy theme", 
     preferences({ appearance: null, colorTheme: null }).appearance,
     null,
   );
+  assert.equal(preferences({ banner: "organization" }).banner, "organization");
+  assert.equal(preferences({ banner: "off" }).banner, "off");
+  assert.equal(preferences({ banner: null }).banner, null);
   assert.throws(() => preferences({ appearance: "colorful" }), /گزینه معتبر/);
   assert.throws(() => preferences({ colorTheme: "neon" }), /گزینه معتبر/);
+  assert.throws(() => preferences({ banner: "huge" }), /گزینه معتبر/);
+});
+
+test("optional page-top banner is theme-aware, configurable and lightweight", async () => {
+  const index = await readFile(new URL("index.html", root), "utf8");
+  const app = await readFile(new URL("app.js", root), "utf8");
+  const bannerCss = await readFile(new URL("page-banner.css", root), "utf8");
+  assert.ok(index.includes('href="page-banner.css'));
+  assert.ok(index.includes('id="pageBanner"'));
+  assert.ok(index.includes('class="page-banner-art"'));
+  assert.ok(app.includes("data-banner-choice"));
+  assert.ok(app.includes("setBanner("));
+  assert.ok(app.includes("applyBanner("));
+  assert.ok(app.includes("BANNER_VALUES"));
+  for (const name of ["fleet", "organization", "geometric"])
+    assert.ok(
+      bannerCss.includes(`banners/${name}.svg`),
+      `missing mask for ${name}`,
+    );
+  for (const name of ["fleet", "organization", "geometric"]) {
+    const svg = await readFile(
+      new URL(`banners/${name}.svg`, root),
+      "utf8",
+    );
+    assert.ok(svg.trim().startsWith("<svg"), `${name} is not SVG`);
+    assert.ok(svg.length < 6000, `${name} banner stays lightweight`);
+  }
 });

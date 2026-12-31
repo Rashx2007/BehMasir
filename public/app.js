@@ -2743,6 +2743,59 @@ const COLOR_THEMES = [
     en: "Multicolor",
   },
 ];
+const BANNER_KEY = "fleet_demo_banner_v1";
+const BANNER_VALUES = ["off", "fleet", "organization", "geometric"];
+const DEFAULT_BANNER = "fleet";
+const BANNERS = [
+  { id: "fleet", fa: "ناوگان هوشمند", en: "Fleet" },
+  { id: "organization", fa: "فضای سازمانی", en: "Organization" },
+  { id: "geometric", fa: "نقش هندسی", en: "Geometric" },
+  { id: "off", fa: "بدون تصویر", en: "Off" },
+];
+function normalizeBanner(value) {
+  return BANNER_VALUES.includes(value) ? value : DEFAULT_BANNER;
+}
+function currentBanner() {
+  if (currentUser) {
+    const prefs = userPreferences(currentUser);
+    if (prefs.banner) return normalizeBanner(prefs.banner);
+  }
+  try {
+    const stored = localStorage.getItem(BANNER_KEY);
+    if (stored) return normalizeBanner(stored);
+  } catch {
+    /* storage unavailable */
+  }
+  return DEFAULT_BANNER;
+}
+function applyBanner(value) {
+  const banner = normalizeBanner(value);
+  const element = document.getElementById("pageBanner");
+  if (element) {
+    element.dataset.banner = banner;
+    element.hidden = banner === "off";
+  }
+  document.querySelectorAll("[data-banner-choice]").forEach((button) => {
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.bannerChoice === banner),
+    );
+  });
+}
+function setBanner(value) {
+  if (!BANNER_VALUES.includes(value)) return;
+  applyBanner(value);
+  if (currentUser) userPreferences(currentUser).banner = value;
+  try {
+    localStorage.setItem(BANNER_KEY, value);
+    if (currentUser) saveState();
+  } catch {
+    showToast(
+      "warning",
+      "تنظیم تصویر اعمال شد، اما ذخیرهٔ انتخاب ممکن نشد؛ فضای ذخیره‌سازی را بررسی کنید.",
+    );
+  }
+}
 function themeColor(name, fallback = "") {
   const value = getComputedStyle(document.documentElement)
     .getPropertyValue(name)
@@ -2906,6 +2959,7 @@ function userPreferences(user) {
       theme: null,
       appearance: null,
       colorTheme: null,
+      banner: null,
       dismissedGuides: [],
       hideModalCloseHelp: false,
       guideVersion: 0,
@@ -3611,6 +3665,7 @@ function applyThemeState(appearance, colorTheme) {
     live.dataset.theme = resolved;
     live.dataset.colorTheme = family;
   }
+  applyBanner(currentBanner());
 }
 function applyTheme(appearanceValue, colorThemeValue) {
   if (colorThemeValue !== undefined) {
@@ -3687,6 +3742,11 @@ function openPreferences() {
     (theme) =>
       `<button type="button" class="theme-choice color-choice" data-color-choice="${theme.id}" aria-pressed="${state.colorTheme === theme.id}" onclick="setColorTheme('${theme.id}')"><span class="color-preview" data-theme="${resolved}" data-color-theme="${theme.id}" aria-hidden="true"><span class="cp-header"></span><span class="cp-body"><span class="cp-card"><i class="cp-line"></i><i class="cp-btn"></i></span></span></span><span class="color-choice-names"><strong>${theme.fa}</strong><small>${theme.en}</small></span><span class="theme-selected" aria-hidden="true">✓</span></button>`,
   ).join("");
+  const banner = currentBanner();
+  const bannerCards = BANNERS.map(
+    (item) =>
+      `<button type="button" class="banner-choice" data-banner-choice="${item.id}" aria-pressed="${banner === item.id}" onclick="setBanner('${item.id}')"><span class="banner-thumb banner-thumb-${item.id}" aria-hidden="true">${item.id === "off" ? "" : '<span class="banner-thumb-art"></span>'}</span><span class="banner-choice-names"><strong>${item.fa}</strong><small>${item.en}</small></span><span class="theme-selected" aria-hidden="true">✓</span></button>`,
+  ).join("");
   document.getElementById("modalRoot").innerHTML =
     `<div class="modal-overlay"><section class="modal-box preferences-dialog"><div class="modal-head"><h2 class="modal-title">تنظیمات</h2><button type="button" class="modal-close" aria-label="بستن تنظیمات" onclick="closeModal()">×</button></div>
   <div class="modal-body"><div class="settings-tabs" role="tablist" aria-label="موضوع تنظیمات">${[
@@ -3714,7 +3774,11 @@ function openPreferences() {
       <div class="tlp-buttons"><span class="tlp-btn tlp-btn-primary">دکمه اصلی</span><span class="tlp-btn tlp-btn-secondary">دکمه ثانویه</span></div>
       <div class="tlp-badges"><span class="tlp-badge tlp-badge-ok">تأییدشده</span><span class="tlp-badge tlp-badge-warn">در انتظار تأیید</span><span class="tlp-badge tlp-badge-danger">ردشده</span></div>
     </div></div>
-  </div></section>
+  </div>
+  <h4 class="theme-settings-section-title">۴. تصویر بالای صفحات</h4>
+  <p class="settings-note">تصویر شاخص به‌صورت اختیاری بالای محتوای اصلی و پایین‌تر از نوار ناوبری نمایش داده می‌شود و با رنگ پوسته هماهنگ می‌شود.</p>
+  <div class="banner-choices" role="group" aria-label="تصویر بالای صفحات">${bannerCards}</div>
+  </section>
   <section id="settingsPanel-password" class="settings-stack settings-panel" role="tabpanel" aria-labelledby="settingsTab-password" hidden><h3>تغییر رمز حساب</h3><p class="settings-note">برای تغییر رمز، رمز فعلی و رمز جدید را وارد کنید. اگر رمز فعلی را فراموش کرده‌اید، با مدیر سیستم تماس بگیرید.</p><form class="settings-stack" onsubmit="event.preventDefault();changeOwnPassword()"><label for="ownOldPassword">رمز فعلی</label><input type="password" id="ownOldPassword" autocomplete="current-password" required><label for="ownNewPassword">رمز جدید؛ حداقل ۸ نویسه، شامل حرف بزرگ و کوچک انگلیسی، رقم و علامت خاص</label><input type="password" id="ownNewPassword" oninput="this.setCustomValidity('')" autocomplete="new-password" minlength="8" maxlength="128" required><button class="btn-primary" id="ownPasswordButton">ذخیرهٔ رمز</button></form></section>
   <section id="settingsPanel-guides" class="settings-stack settings-panel" role="tabpanel" aria-labelledby="settingsTab-guides" hidden><h3>نمایش راهنماها</h3><p class="settings-note">راهنمای هر بخش و راهنمای بستن پنجره را می‌توانید دوباره فعال کنید.</p><button type="button" class="btn-secondary" onclick="resetGuides()">بازنمایش همهٔ راهنماها</button><button type="button" class="btn-secondary" onclick="closeModal();showSectionGuide()">راهنمای بخش فعلی</button><button type="button" class="btn-secondary" onclick="restoreModalCloseHelp()">بازنمایش راهنمای بستن پنجره</button></section>
   </div></section></div>`;

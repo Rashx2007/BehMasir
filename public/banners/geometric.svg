@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 150" fill="none">
+  <circle cx="410" cy="70" r="84" fill="#000" opacity=".08"/>
+  <circle cx="410" cy="70" r="58" stroke="#000" stroke-width="8" opacity=".2"/>
+  <circle cx="410" cy="70" r="30" fill="#000" opacity=".7"/>
+  <circle cx="96" cy="120" r="46" fill="#000" opacity=".14"/>
+  <circle cx="96" cy="120" r="22" fill="#000" opacity=".62"/>
+  <path d="M18 42 C120 12 196 66 286 36 C360 12 424 26 520 58" stroke="#000" stroke-width="7" stroke-linecap="round" opacity=".2"/>
+  <path d="M180 128 C250 104 300 108 344 128" stroke="#000" stroke-width="6" stroke-linecap="round" opacity=".24"/>
+  <g opacity=".7">
+    <rect x="250" y="42" width="58" height="58" rx="16" transform="rotate(18 250 42)" fill="#000"/>
+    <rect x="278" y="68" width="34" height="34" rx="10" transform="rotate(-14 278 68)" fill="#fff" opacity=".72"/>
+    <rect x="162" y="44" width="26" height="26" rx="8" transform="rotate(28 162 44)" fill="#000" opacity=".5"/>
+    <circle cx="472" cy="118" r="9" fill="#000" opacity=".62"/>
+    <circle cx="42" cy="62" r="7" fill="#000" opacity=".55"/>
+  </g>
+  <path d="M0 138 H520" stroke="#000" stroke-width="2" opacity=".16"/>
+</svg>
