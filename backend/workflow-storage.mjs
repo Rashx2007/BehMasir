@@ -71,7 +71,7 @@ async function material(db,b,ctx){
  if(needsTemperature){
   if(workflowSchemaVersion<6)fail(409,'برای ثبت بسته‌های دارویی، واکسن یا نمونهٔ آزمایشگاهی ابتدا مهاجرت ۰۰۶ پایگاه داده را اجرا کنید.');
   if(!WORKFLOW_TEMPERATURE_TYPES.includes(rawTemperature))fail(422,'نوع حمل (یخچالی یا غیر یخچالی) را انتخاب کنید.');
- } else if(rawTemperature)fail(422,'شرایط دمایی فقط برای بسته‌های دارویی، واکسن و نمونهٔ آزمایشگاهی مجاز است.');
+ } else if(rawTemperature)fail(422,'نوع حمل (یخچالی یا غیر یخچالی) فقط برای بسته‌های دارویی، واکسن و نمونهٔ آزمایشگاهی است.');
  const temperatureRequirement=needsTemperature?rawTemperature:null;
  const owners=[];if(ctx?.sections?.org)owners.push('org');if(ctx?.sections?.contractor)owners.push('contractor');
  let passengerMax=0,cargoMax=0;
@@ -83,7 +83,7 @@ async function material(db,b,ctx){
  if(packageCount>cargoMax)fail(422,`تعداد بسته‌ها بیش از حداکثر ظرفیت خودروهای فعال است؛ حداکثر ${cargoMax} بسته.`);
  const centers=await rows(db,'SELECT id,name FROM centers WHERE id IN (?,?) AND deleted_at IS NULL',[originId,destinationId]);
  if(centers.length!==2)fail(422,'مبدأ یا مقصد حذف شده یا معتبر نیست.');
- return {date,time,originId,destinationId,needs,passengerCount,packageType,temperatureRequirement,packageCount,centers};
+ return {date,time,originId,destinationId,needs,passengerCount:passengerCount||null,packageType,temperatureRequirement,packageCount:packageCount||null,centers};
 }
 async function previous(db,user,key,scope,body){
  if(typeof key!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key))fail(422,'شناسه یکتای عملیات لازم است.');
@@ -146,7 +146,7 @@ export async function changeWorkflow(db,session,id,action,b,key){
   const allowed=await rows(db,`SELECT u.id FROM users u JOIN user_vehicles uv ON uv.user_id=u.id WHERE uv.vehicle_id=? AND u.role_code='driver' AND u.active=1 AND u.id IN (${ps})`,[v.id,...drivers]);
   if(allowed.length!==drivers.length)fail(409,'راننده فعال و مرتبط با خودرو لازم است.');
   const busy=await rows(db,`SELECT r.id FROM request_drivers rd JOIN transport_requests r ON r.id=rd.request_id WHERE rd.user_id IN (${ps}) AND r.status IN ('scheduled','enroute') AND (r.service_date=? OR r.status='enroute') LIMIT 1`,[...drivers,m.date]);
-  if(busy.length)fail(409,'راننده در مأموریت باز دیگری است؛ بررسی دستی لازم است.');
+  if(busy.length)fail(409,'این راننده در آن روز مأموریت باز دیگری دارد؛ رانندهٔ دیگری انتخاب کنید.');
   const centers=await rows(db,'SELECT id,name FROM centers WHERE id IN (?,?) AND deleted_at IS NULL',[r.origin_id,r.destination_id]);
   const [un]=await rows(db,'SELECT name FROM units WHERE id=? AND deleted_at IS NULL',[r.unit_id]);
   if(centers.length!==2||!un)fail(409,'واحد، مبدأ یا مقصد نیازمند بررسی است.');

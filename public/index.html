@@ -9,10 +9,11 @@
       rel="stylesheet"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     />
+    <link rel="stylesheet" href="theme.css?v=14050910-theme" />
     <link rel="stylesheet" href="style.css?v=14050910-history" />
     <link rel="stylesheet" href="dashboard-soft.css?v=pilot-07B1" />
     <link rel="stylesheet" href="header-nav.css?v=pilot-07F" />
-    <link rel="stylesheet" href="workflow-view.css?v=14050910-history" />
+    <link rel="stylesheet" href="workflow-view.css?v=14050910-fleet-ux" />
     <link rel="stylesheet" href="guide-tour.css?v=pilot-16-visual" />
   </head>
   <body data-auth="locked">
@@ -57,12 +58,29 @@
         </form>
         <p class="login-help">رمز عبور را فراموش کرده‌اید؟ اگر کاربر عادی هستید، از مدیر سیستم بخواهید آن را در بخش «کاربران» تغییر دهد. در صورت فراموشی رمز عبور مدیر سیستم، برای بازیابی دسترسی با مسئول سرور تماس بگیرید.</p>
         <div class="login-theme">
-          <label for="loginTheme">ظاهر</label
-          ><select id="loginTheme" onchange="setTheme(this.value)">
-            <option value="system">پیش‌فرض دستگاه</option>
+          <label for="loginTheme">حالت نمایش</label
+          ><select id="loginTheme" onchange="setAppearance(this.value)">
+            <option value="system">مطابق تنظیمات دستگاه</option>
             <option value="light">روشن</option>
             <option value="dark">تیره</option>
-            <option value="colorful">رنگی · سبزآبی</option>
+          </select>
+          <label for="loginColorTheme">خانواده رنگی</label
+          ><select
+            id="loginColorTheme"
+            onchange="setColorTheme(this.value)"
+          >
+            <option value="corporate-blue">آبی سازمانی · Corporate Blue</option>
+            <option value="teal">سبزآبی · Teal</option>
+            <option value="navy-slate">سرمه‌ای و خاکستری · Navy &amp; Slate</option>
+            <option value="turquoise">فیروزه‌ای · Turquoise</option>
+            <option value="olive-sage">سبز زیتونی · Olive &amp; Sage</option>
+            <option value="muted-indigo">
+              بنفش ملایم · Muted Purple / Indigo
+            </option>
+            <option value="charcoal-silver">
+              زغالی و نقره‌ای · Charcoal &amp; Silver
+            </option>
+            <option value="multicolor">رنگی · Multicolor</option>
           </select>
         </div>
       </section>
@@ -554,7 +572,7 @@
     <script src="pickers.js?v=14050723-mysql"></script>
     <script src="xlsx-lite.js?v=14050910-history"></script>
     <script src="app.js?v=14050910-history"></script>
-    <script src="workflow.js?v=14050910-history"></script>
+    <script src="workflow.js?v=14050910-fleet-ux"></script>
     <script src="guide-tour.js?v=14050910-history"></script>
   </body>
 </html>

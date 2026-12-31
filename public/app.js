@@ -389,7 +389,7 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => ESC_MAP[ch]);
 const todaySamples = () => samples.filter((s) => s.date === todayStr());
 const getCenter = (name) => centers.find((c) => c.name === name);
 
-const CAR_COLORS = ["#2563eb", "#059669", "#d97706", "#7c3aed", "#dc2626"];
+const CAR_COLORS = ["var(--primary)", "var(--success)", "var(--warning)", "var(--accent)", "var(--danger)"];
 const carColor = (car, idx) => car.color || CAR_COLORS[idx % CAR_COLORS.length];
 // ─── Helpers ───
 const capacityOf = (car) => car.cargoCapacity || 0;
@@ -568,7 +568,7 @@ function renderCars() {
         <div style="display:flex;gap:6px;align-items:center">
           <span class="badge ${badgeClass(car)}">${badgeText(car)}</span>
           <button onclick="handleCarEmergency(${car.id})" title="بررسی بحران و پیش‌نمایش انتقال ایمن"
-            style="background:#fee2e2;border:none;border-radius:6px;padding:3px 8px;cursor:pointer;font-size:.75rem;color:#dc2626">
+            style="background:var(--danger-surface);border:none;border-radius:6px;padding:3px 8px;cursor:pointer;font-size:.75rem;color:var(--danger)">
             🚨 بحران
           </button>
         </div>
@@ -602,10 +602,10 @@ function renderCars() {
                      st === "delivered" ? "✅" : st === "overdue" ? "⚠️" : "🕐";
                    const statusColor =
                      st === "delivered"
-                       ? "#16a34a"
+                       ? "var(--success)"
                        : st === "overdue"
-                         ? "#dc2626"
-                         : "#64748b";
+                         ? "var(--danger)"
+                         : "var(--text-muted)";
                    return `<li class="sample-item" style="border-right: 3px solid ${statusColor}">
                    <div class="sample-info">
                      <span style="font-size:.8rem">${statusIcon}</span>
@@ -879,7 +879,7 @@ function renderRequests() {
                   car,
                   vehicles.findIndex((v) => v.id === car.id),
                 )
-              : "#94a3b8";
+              : "var(--text-muted)";
             return `<tr>
           <td class="req-route">${esc(s.origin)} ← ${esc(s.destination)}${s.unit ? `<div class="req-unit">${esc(s.unit)}</div>` : ""}</td>
           <td><span class="time-chip">${esc(s.time)}</span></td>
@@ -1110,15 +1110,16 @@ function exportHistoryPdf() {
       (h) => `<tr><td>${esc(h.id)}</td><td>${faDate(h.date)}</td><td>${esc(h.origin)} ← ${esc(h.destination)}</td><td>${esc(h.unit || "—")}</td><td>${esc(h.time || "—")}</td><td>${esc(h.carName || "—")}</td><td dir="ltr">${esc(h.plate || "—")}</td><td>${esc(historyRequesterName(h))}</td><td>انجام‌شده</td></tr>`,
     )
     .join("");
-  win.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>سوابق سفرها — بهمسیر</title><style>
+  const printTheme = `data-theme="${document.documentElement.dataset.theme || "light"}" data-color-theme="${document.documentElement.dataset.colorTheme || "corporate-blue"}"`;
+  win.document.write(`<!doctype html><html lang="fa" dir="rtl" ${printTheme}><head><meta charset="utf-8"><title>سوابق سفرها — بهمسیر</title><link rel="stylesheet" href="${new URL("theme.css", location.href).href}"><style>
     @page { size: A4 landscape; margin: 12mm; }
-    body { font-family: Vazirmatn, Tahoma, sans-serif; color: #173a35; font-size: 11px; }
+    body { font-family: Vazirmatn, Tahoma, sans-serif; color: var(--text); background: var(--card); font-size: 11px; }
     h1 { margin: 0 0 4px; font-size: 18px; }
-    .meta { color: #486760; margin: 0 0 12px; line-height: 1.8; }
-    .hint { background: #eef7f5; border: 1px solid #d6e4e1; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+    .meta { color: var(--text-muted); margin: 0 0 12px; line-height: 1.8; }
+    .hint { background: var(--soft-accent); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
     table { width: 100%; border-collapse: collapse; }
-    th, td { border: 1px solid #b9cfcb; padding: 5px 6px; text-align: right; vertical-align: top; }
-    th { background: #e4f3f0; }
+    th, td { border: 1px solid var(--border); padding: 5px 6px; text-align: right; vertical-align: top; }
+    th { background: var(--table-header); }
     tr { break-inside: avoid; }
     @media print { .hint { display: none; } }
   </style></head><body>
@@ -1862,8 +1863,8 @@ function renderCentersMap() {
   centers.filter(hasCenterCoordinates).forEach((c) => {
     L.circleMarker([c.lat, c.lng], {
       radius: 8,
-      fillColor: "#2563eb",
-      color: "#fff",
+      fillColor: themeColor("--primary"),
+      color: themeColor("--card"),
       weight: 2,
       fillOpacity: 0.9,
       bubblingMouseEvents: false, // کلیک روی مرکز موجود، نقطه جدید نسازد
@@ -1884,8 +1885,8 @@ function setDraftPoint(lat, lng) {
     else
       draftMarker = L.circleMarker([lat, lng], {
         radius: 10,
-        fillColor: "#d97706",
-        color: "#fff",
+        fillColor: themeColor("--warning"),
+        color: themeColor("--card"),
         weight: 3,
         fillOpacity: 0.95,
         interactive: false,
@@ -2109,7 +2110,7 @@ function updateOptionMap() {
   const points = stops.map((st) => [st.lat, st.lng]);
   // اتصال مبدأها به‌هم و مبدأ آخر به مقصد، همه با خط مستقیم
   if (points.length > 1) {
-    L.polyline(points, { color: "#2563eb", weight: 3, opacity: 0.85 }).addTo(
+    L.polyline(points, { color: themeColor("--primary"), weight: 3, opacity: 0.85 }).addTo(
       optionMapLayer,
     );
   }
@@ -2697,6 +2698,57 @@ const ROLE_RULES = {
 };
 const SESSION_KEY = "fleet_demo_session_v1";
 const THEME_KEY = "fleet_demo_theme_v1";
+const COLOR_THEME_KEY = "fleet_demo_color_theme_v1";
+const APPEARANCE_VALUES = ["light", "dark", "system"];
+const DEFAULT_COLOR_THEME = "corporate-blue";
+const COLOR_THEMES = [
+  {
+    id: "corporate-blue",
+    fa: "آبی سازمانی",
+    en: "Corporate Blue",
+  },
+  {
+    id: "teal",
+    fa: "سبزآبی",
+    en: "Teal",
+  },
+  {
+    id: "navy-slate",
+    fa: "سرمه‌ای و خاکستری",
+    en: "Navy & Slate",
+  },
+  {
+    id: "turquoise",
+    fa: "فیروزه‌ای",
+    en: "Turquoise",
+  },
+  {
+    id: "olive-sage",
+    fa: "سبز زیتونی",
+    en: "Olive & Sage",
+  },
+  {
+    id: "muted-indigo",
+    fa: "بنفش ملایم",
+    en: "Muted Purple / Indigo",
+  },
+  {
+    id: "charcoal-silver",
+    fa: "زغالی و نقره‌ای",
+    en: "Charcoal & Silver",
+  },
+  {
+    id: "multicolor",
+    fa: "رنگی",
+    en: "Multicolor",
+  },
+];
+function themeColor(name, fallback = "") {
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue(name)
+    .trim();
+  return value || fallback;
+}
 const PASSWORD_ITERATIONS = 120000;
 let currentTab = "dashboard";
 let missionFilter = "current";
@@ -2852,6 +2904,8 @@ function userPreferences(user) {
   if (!user.preferences)
     user.preferences = {
       theme: null,
+      appearance: null,
+      colorTheme: null,
       dismissedGuides: [],
       hideModalCloseHelp: false,
       guideVersion: 0,
@@ -2863,7 +2917,8 @@ function userPreferences(user) {
 function writeSession() {}
 
 async function bootLocalAccess() {
-  applyTheme(localStorage.getItem(THEME_KEY) || "system");
+  const storedTheme = readStoredTheme();
+  applyThemeState(storedTheme.appearance, storedTheme.colorTheme);
   try {
     await refreshServerState();
     enterLocalApp();
@@ -2913,11 +2968,8 @@ function enterLocalApp() {
   if (sizeBox) sizeBox.value = "10";
   missionFilter = "current";
   document.getElementById("formAlert").replaceChildren();
-  applyTheme(
-    userPreferences(currentUser).theme ||
-      localStorage.getItem(THEME_KEY) ||
-      "system",
-  );
+  const savedTheme = currentThemeState();
+  applyThemeState(savedTheme.appearance, savedTheme.colorTheme);
   const tabs = allowedTabs();
   currentTab =
     typeof serverWorkflowEnabled !== "undefined" &&
@@ -2947,8 +2999,13 @@ setInterval(() => {
     logoutLocal("نشست پایان یافت؛ دوباره وارد شوید.");
 }, 30000);
 window.addEventListener("storage", (event) => {
-  if (event.key === THEME_KEY && !currentUser && event.newValue)
-    applyTheme(event.newValue);
+  if (
+    !currentUser &&
+    (event.key === THEME_KEY || event.key === COLOR_THEME_KEY)
+  ) {
+    const state = readStoredTheme();
+    applyThemeState(state.appearance, state.colorTheme);
+  }
 });
 
 // ─── واحدهای مستقل؛ حذف درخواست، نام واحد را از فهرست پاک نمی‌کند. ───
@@ -3199,7 +3256,7 @@ function openUserForm(id) {
       const disable = value === "dispatcher" && occupied;
       return `<option value="${value}" ${u.role === value ? "selected" : ""} ${disable ? "disabled" : ""}>${label}${value === "admin" && occupied ? " (جایگزینی مدیر فعلی)" : ""}</option>`;
     })
-    .join("")}</select><small id="uf_adminReplace" hidden style="display:block;font-size:12.5px;line-height:1.7;color:var(--primary-dark);background:var(--surface-soft,#f5faf9);border:1px solid var(--border,#d6e4e1);border-radius:8px;padding:6px 9px"></small></div>
+    .join("")}</select><small id="uf_adminReplace" hidden style="display:block;font-size:12.5px;line-height:1.7;color:var(--primary-dark);background:var(--surface-subtle);border:1px solid var(--border);border-radius:8px;padding:6px 9px"></small></div>
   <div class="form-group"><label for="uf_password">${id ? "رمز جدید" : "رمز عبور"}</label><input id="uf_password" type="password" aria-describedby="uf_passwordHelp" oninput="this.setCustomValidity('')" autocomplete="new-password" minlength="8" maxlength="128" ${id ? "" : "required"}><small id="uf_passwordHelp" class="field-hint">${id ? "خالی یعنی بدون تغییر. " : ""}حداقل ۸ نویسه، شامل حرف بزرگ و کوچک انگلیسی، رقم و علامت خاص.</small></div>
   <div id="uf_roleHelp" class="info-box info-box--info full" role="note" hidden><span class="info-box-icon" aria-hidden="true">i</span><div class="info-box-text"></div></div>
   <div class="form-group full" id="uf_unitWrap"><label for="uf_unit">واحد درخواست‌کننده</label><select id="uf_unit">${requesterUnits.map((unit) => `<option value="${esc(unit)}" ${u.unit === unit ? "selected" : ""}>${esc(unit)}</option>`).join("")}</select></div>
@@ -3463,36 +3520,120 @@ function resetGuides() {
   showSectionGuide(currentTab);
 }
 // ─── تنظیمات ظاهری و رمز شخصی ───
-function applyTheme(value) {
-  const requested = ["system", "light", "dark", "colorful"].includes(value)
+function normalizeAppearance(value) {
+  if (value === "colorful") return "light";
+  return APPEARANCE_VALUES.includes(value) ? value : "system";
+}
+function normalizeColorTheme(value) {
+  if (value === "colorful") return "teal";
+  return COLOR_THEMES.some((theme) => theme.id === value)
     ? value
-    : "system";
-  const resolved =
-    requested === "system"
-      ? matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light"
-      : requested;
-  document.documentElement.dataset.theme = resolved;
-  document.documentElement.style.colorScheme =
-    resolved === "dark" ? "dark" : "light";
+    : DEFAULT_COLOR_THEME;
+}
+function legacyThemeState(value) {
+  if (value === "colorful") return { appearance: "light", colorTheme: "teal" };
+  return {
+    appearance: normalizeAppearance(value),
+    colorTheme: DEFAULT_COLOR_THEME,
+  };
+}
+function readStoredTheme() {
+  let storedAppearance = null;
+  let storedColor = null;
+  try {
+    storedAppearance = localStorage.getItem(THEME_KEY);
+    storedColor = localStorage.getItem(COLOR_THEME_KEY);
+  } catch {
+    storedAppearance = null;
+    storedColor = null;
+  }
+  if (storedAppearance === "colorful")
+    return { appearance: "light", colorTheme: "teal" };
+  return {
+    appearance: normalizeAppearance(storedAppearance),
+    colorTheme: storedColor
+      ? normalizeColorTheme(storedColor)
+      : DEFAULT_COLOR_THEME,
+  };
+}
+function currentThemeState() {
+  if (currentUser) {
+    const prefs = userPreferences(currentUser);
+    if (prefs.appearance || prefs.colorTheme)
+      return {
+        appearance: normalizeAppearance(prefs.appearance),
+        colorTheme: normalizeColorTheme(prefs.colorTheme),
+      };
+    if (prefs.theme) return legacyThemeState(prefs.theme);
+  }
+  return readStoredTheme();
+}
+function resolvedAppearance(appearance) {
+  const requested = normalizeAppearance(appearance);
+  return requested === "system"
+    ? matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light"
+    : requested;
+}
+function applyThemeState(appearance, colorTheme) {
+  const mode = normalizeAppearance(appearance);
+  const family = normalizeColorTheme(colorTheme);
+  const resolved = resolvedAppearance(mode);
+  const root = document.documentElement;
+  root.dataset.theme = resolved;
+  root.dataset.colorTheme = family;
+  root.dataset.appearance = mode;
+  root.style.colorScheme = resolved === "dark" ? "dark" : "light";
   const select = document.getElementById("loginTheme");
-  if (select) select.value = requested;
+  if (select) select.value = mode;
+  const colorSelect = document.getElementById("loginColorTheme");
+  if (colorSelect) colorSelect.value = family;
   const profile = document.getElementById("profileTheme");
-  if (profile) profile.value = requested;
-  document.querySelectorAll("[data-theme-choice]").forEach((button) => {
+  if (profile) profile.value = mode;
+  document.querySelectorAll("[data-appearance-choice]").forEach((button) => {
     button.setAttribute(
       "aria-pressed",
-      String(button.dataset.themeChoice === requested),
+      String(button.dataset.appearanceChoice === mode),
     );
   });
+  document.querySelectorAll("[data-color-choice]").forEach((button) => {
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.colorChoice === family),
+    );
+  });
+  document.querySelectorAll(".color-preview").forEach((preview) => {
+    preview.dataset.theme = resolved;
+  });
+  const live = document.getElementById("themeLivePreview");
+  if (live) {
+    live.dataset.theme = resolved;
+    live.dataset.colorTheme = family;
+  }
 }
-function setTheme(value) {
-  if (!["system", "light", "dark", "colorful"].includes(value)) return;
-  applyTheme(value);
-  if (currentUser) userPreferences(currentUser).theme = value;
+function applyTheme(appearanceValue, colorThemeValue) {
+  if (colorThemeValue !== undefined) {
+    applyThemeState(appearanceValue, colorThemeValue);
+    return;
+  }
+  if (appearanceValue === "colorful") {
+    applyThemeState("light", "teal");
+    return;
+  }
+  const state = currentThemeState();
+  applyThemeState(normalizeAppearance(appearanceValue), state.colorTheme);
+}
+function persistThemeSelection(appearance, colorTheme) {
+  if (currentUser) {
+    const prefs = userPreferences(currentUser);
+    prefs.appearance = appearance;
+    prefs.colorTheme = colorTheme;
+    prefs.theme = appearance;
+  }
   try {
-    localStorage.setItem(THEME_KEY, value);
+    localStorage.setItem(THEME_KEY, appearance);
+    localStorage.setItem(COLOR_THEME_KEY, colorTheme);
     if (currentUser) saveState();
   } catch {
     showToast(
@@ -3501,22 +3642,51 @@ function setTheme(value) {
     );
   }
 }
+function setAppearance(value) {
+  if (!APPEARANCE_VALUES.includes(value)) return;
+  const state = currentThemeState();
+  applyThemeState(value, state.colorTheme);
+  persistThemeSelection(value, state.colorTheme);
+}
+function setColorTheme(value) {
+  if (!COLOR_THEMES.some((theme) => theme.id === value)) return;
+  const state = currentThemeState();
+  applyThemeState(state.appearance, value);
+  persistThemeSelection(state.appearance, value);
+}
+function setTheme(value) {
+  if (value === "colorful") {
+    setColorTheme("teal");
+    setAppearance("light");
+    return;
+  }
+  setAppearance(value);
+}
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-  const value = currentUser
-    ? userPreferences(currentUser).theme ||
-      localStorage.getItem(THEME_KEY) ||
-      "system"
-    : localStorage.getItem(THEME_KEY) || "system";
-  if (value === "system") applyTheme(value);
+  const state = currentThemeState();
+  if (state.appearance === "system")
+    applyThemeState(state.appearance, state.colorTheme);
 });
 
 function openPreferences() {
   if (!currentUser) return;
   closeModal();
-  const theme =
-    userPreferences(currentUser).theme ||
-    localStorage.getItem(THEME_KEY) ||
-    "system";
+  const state = currentThemeState();
+  const resolved = resolvedAppearance(state.appearance);
+  const appearanceCards = [
+    ["light", "روشن", "Light"],
+    ["dark", "تیره", "Dark"],
+    ["system", "مطابق تنظیمات دستگاه", "System"],
+  ]
+    .map(
+      ([value, label, en]) =>
+        `<button type="button" class="theme-choice appearance-choice" data-appearance-choice="${value}" aria-pressed="${state.appearance === value}" onclick="setAppearance('${value}')"><span class="appearance-preview appearance-preview-${value}" data-theme="${value === "dark" ? "dark" : "light"}" aria-hidden="true"><span class="ap-header"></span><span class="ap-body"><i></i><i></i></span></span><strong>${label}</strong><small>${en}</small><span class="theme-selected" aria-hidden="true">✓</span></button>`,
+    )
+    .join("");
+  const colorCards = COLOR_THEMES.map(
+    (theme) =>
+      `<button type="button" class="theme-choice color-choice" data-color-choice="${theme.id}" aria-pressed="${state.colorTheme === theme.id}" onclick="setColorTheme('${theme.id}')"><span class="color-preview" data-theme="${resolved}" data-color-theme="${theme.id}" aria-hidden="true"><span class="cp-header"></span><span class="cp-body"><span class="cp-card"><i class="cp-line"></i><i class="cp-btn"></i></span></span></span><span class="color-choice-names"><strong>${theme.fa}</strong><small>${theme.en}</small></span><span class="theme-selected" aria-hidden="true">✓</span></button>`,
+  ).join("");
   document.getElementById("modalRoot").innerHTML =
     `<div class="modal-overlay"><section class="modal-box preferences-dialog"><div class="modal-head"><h2 class="modal-title">تنظیمات</h2><button type="button" class="modal-close" aria-label="بستن تنظیمات" onclick="closeModal()">×</button></div>
   <div class="modal-body"><div class="settings-tabs" role="tablist" aria-label="موضوع تنظیمات">${[
@@ -3529,21 +3699,26 @@ function openPreferences() {
         `<button type="button" id="settingsTab-${id}" role="tab" aria-controls="settingsPanel-${id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" onclick="selectSettingsTab('${id}')">${label}</button>`,
     )
     .join("")}</div>
-  <section id="settingsPanel-appearance" class="settings-stack settings-panel" role="tabpanel" aria-labelledby="settingsTab-appearance"><h3>ظاهر سامانه</h3><p class="settings-note">ظاهر انتخاب‌شده بلافاصله اعمال می‌شود و برای حساب شما باقی می‌ماند.</p>
-  <div class="theme-choices" role="group" aria-label="انتخاب ظاهر">${[
-    ["light", "روشن"],
-    ["dark", "تیره"],
-    ["colorful", "رنگی"],
-    ["system", "پیش‌فرض دستگاه"],
-  ]
-    .map(
-      ([value, label]) =>
-        `<button type="button" class="theme-choice" data-theme-choice="${value}" aria-pressed="${theme === value}" onclick="setTheme('${value}')"><span class="theme-preview theme-preview-${value}" aria-hidden="true"></span><strong>${label}</strong><span class="theme-selected" aria-hidden="true">✓</span></button>`,
-    )
-    .join("")}</div></section>
+  <section id="settingsPanel-appearance" class="settings-stack settings-panel" role="tabpanel" aria-labelledby="settingsTab-appearance"><h3>ظاهر سامانه</h3><p class="settings-note">حالت نمایش و خانوادهٔ رنگی مستقل از هم انتخاب می‌شوند؛ هر تغییر بلافاصله اعمال و برای حساب شما ذخیره می‌شود.</p>
+  <h4 class="theme-settings-section-title">۱. حالت نمایش</h4>
+  <div class="theme-choices appearance-choices" role="group" aria-label="حالت نمایش">${appearanceCards}</div>
+  <h4 class="theme-settings-section-title">۲. خانوادهٔ رنگی</h4>
+  <div class="theme-choices color-theme-choices" role="group" aria-label="خانوادهٔ رنگی">${colorCards}</div>
+  <h4 class="theme-settings-section-title">۳. پیش‌نمایش زنده</h4>
+  <div id="themeLivePreview" class="theme-live-preview" data-theme="${resolved}" data-color-theme="${state.colorTheme}" aria-label="پیش‌نمایش زنده پوسته">
+    <div class="tlp-header"><span class="tlp-brand" aria-hidden="true"></span><span class="tlp-tabs"><span class="is-active">تب فعال</span><span>تب غیرفعال</span></span></div>
+    <div class="tlp-body"><div class="tlp-card">
+      <p class="tlp-title">عنوان نمونه</p>
+      <p class="tlp-text">متن توضیحی برای نمایش خوانایی و کنتراست در پوستهٔ انتخابی.</p>
+      <label class="tlp-field">کادر ورودی<input type="text" value="نمونه متن" readonly /></label>
+      <div class="tlp-buttons"><span class="tlp-btn tlp-btn-primary">دکمه اصلی</span><span class="tlp-btn tlp-btn-secondary">دکمه ثانویه</span></div>
+      <div class="tlp-badges"><span class="tlp-badge tlp-badge-ok">تأییدشده</span><span class="tlp-badge tlp-badge-warn">در انتظار تأیید</span><span class="tlp-badge tlp-badge-danger">ردشده</span></div>
+    </div></div>
+  </div></section>
   <section id="settingsPanel-password" class="settings-stack settings-panel" role="tabpanel" aria-labelledby="settingsTab-password" hidden><h3>تغییر رمز حساب</h3><p class="settings-note">برای تغییر رمز، رمز فعلی و رمز جدید را وارد کنید. اگر رمز فعلی را فراموش کرده‌اید، با مدیر سیستم تماس بگیرید.</p><form class="settings-stack" onsubmit="event.preventDefault();changeOwnPassword()"><label for="ownOldPassword">رمز فعلی</label><input type="password" id="ownOldPassword" autocomplete="current-password" required><label for="ownNewPassword">رمز جدید؛ حداقل ۸ نویسه، شامل حرف بزرگ و کوچک انگلیسی، رقم و علامت خاص</label><input type="password" id="ownNewPassword" oninput="this.setCustomValidity('')" autocomplete="new-password" minlength="8" maxlength="128" required><button class="btn-primary" id="ownPasswordButton">ذخیرهٔ رمز</button></form></section>
   <section id="settingsPanel-guides" class="settings-stack settings-panel" role="tabpanel" aria-labelledby="settingsTab-guides" hidden><h3>نمایش راهنماها</h3><p class="settings-note">راهنمای هر بخش و راهنمای بستن پنجره را می‌توانید دوباره فعال کنید.</p><button type="button" class="btn-secondary" onclick="resetGuides()">بازنمایش همهٔ راهنماها</button><button type="button" class="btn-secondary" onclick="closeModal();showSectionGuide()">راهنمای بخش فعلی</button><button type="button" class="btn-secondary" onclick="restoreModalCloseHelp()">بازنمایش راهنمای بستن پنجره</button></section>
   </div></section></div>`;
+  applyThemeState(state.appearance, state.colorTheme);
 }
 function selectSettingsTab(id, focus = false) {
   if (!["appearance", "password", "guides"].includes(id)) return;

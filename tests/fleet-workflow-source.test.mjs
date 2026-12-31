@@ -43,3 +43,16 @@ test("original modal pointer-down/up protection remains intact", async () => {
   assert.match(ui, /press\.moved/);
   assert.match(ui, /pointercancel/);
 });
+test("request form keeps package/temperature controls reactive and side-by-side fields aligned", async () => {
+  const wf = await read("public/workflow.js");
+  const css = await read("public/workflow-view.css");
+  const storage = await read("backend/workflow-storage.mjs");
+  assert(wf.includes('id="wfPackageType" onchange="wfNeedChanged()"'));
+  assert(wf.includes('class="wf-help-em"'));
+  assert(!wf.includes("نسخهٔ اطلاعات"));
+  assert(wf.includes("تأییدهای قبلی باطل می‌شود"));
+  assert(!storage.includes("بررسی دستی لازم است"));
+  assert(css.includes("@media (max-width: 960px)"));
+  assert(css.includes("overflow-wrap: break-word"));
+  assert(css.includes("min-height: 3em"));
+});

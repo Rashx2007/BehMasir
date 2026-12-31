@@ -12,10 +12,16 @@ ALTER TABLE workflow_requests ADD COLUMN temperature_requirement VARCHAR(16) CHA
 ALTER TABLE workflow_requests ADD CONSTRAINT ck_wr_package CHECK (((package_count IS NULL) AND (package_type IS NULL)) OR ((package_count IS NOT NULL) AND (package_type IS NOT NULL) AND (package_count >= 1) AND (package_count <= 200) AND (package_type IN ('office','equipment','general','food','other','medicine','vaccine','lab_sample'))))
 
 -- @statement
-ALTER TABLE workflow_requests ADD CONSTRAINT ck_wr_temperature CHECK (((package_count IS NULL) AND (package_type IS NULL) AND (temperature_requirement IS NULL)) OR ((package_count IS NOT NULL) AND (package_type IN ('medicine','vaccine','lab_sample')) AND (temperature_requirement IN ('cold','ambient'))) OR ((package_count IS NOT NULL) AND (package_type IN ('office','equipment','general','food','other')) AND (temperature_requirement IS NULL)))
+ALTER TABLE workflow_requests ADD CONSTRAINT ck_wr_temperature CHECK (((package_count IS NULL) AND (package_type IS NULL) AND (temperature_requirement IS NULL)) OR ((package_count IS NOT NULL) AND (package_type IN ('medicine','vaccine','lab_sample')) AND (temperature_requirement IS NOT NULL) AND (temperature_requirement IN ('cold','ambient'))) OR ((package_count IS NOT NULL) AND (package_type IN ('office','equipment','general','food','other')) AND (temperature_requirement IS NULL)))
 
 -- @statement
 DROP TRIGGER bh5_wr_bu
+
+-- @statement
+DROP TRIGGER bh5_wr_ai
+
+-- @statement
+DROP TRIGGER bh5_wr_au
 
 -- @statement
 CREATE TRIGGER `bh5_wr_bu` BEFORE UPDATE ON `workflow_requests` FOR EACH ROW

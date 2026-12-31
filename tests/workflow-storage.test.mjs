@@ -65,18 +65,22 @@ test('structured need requires at least one count, package type and fleet capaci
  const r=await createWorkflow(db,session,{...body(),passengerCount:0,packageCount:2,packageType:'office',needs:''},key);
  assert.equal(r.state,'awaiting_unit');
  const insert=state.queries.find(([s])=>s.startsWith('INSERT INTO workflow_requests(creator_id'));
- assert.equal(insert[1][7],'');assert.equal(insert[1][8],0);assert.equal(insert[1][9],'office');assert.equal(insert[1][10],2);
+ assert.equal(insert[1][7],'');assert.equal(insert[1][8],null);assert.equal(insert[1][9],'office');assert.equal(insert[1][10],2);
 });
 test('schema 006 package-temperature migration is additive, hashed and updates request triggers',()=>{
  const normalized=sql6.replace(/\r\n/g,'\n');
  assert.equal(spec6.schema_version,6);assert.equal(spec6.from_version,5);
  assert.equal(createHash('sha256').update(normalized).digest('hex'),spec6.sql_sha256);
  const statements=normalized.split(/\n-- @statement\n/).slice(1);
- assert.equal(statements.length,8);assert.equal(spec6.statement_count,8);
+ assert.equal(statements.length,10);assert.equal(spec6.statement_count,10);
  assert(!/DROP TABLE|DELETE FROM|TRUNCATE/i.test(normalized));
  assert(normalized.includes("package_type IN ('office','equipment','general','food','other','medicine','vaccine','lab_sample')"));
- assert(normalized.includes('temperature_requirement'));
+ assert(normalized.includes('temperature_requirement'));assert(normalized.includes('temperature_requirement IS NOT NULL'));
  assert(normalized.includes('bh5_wr_bu')&&normalized.includes('bh5_wr_ai')&&normalized.includes('bh5_wr_au'));
+});
+test('schema 006 runner resumes partial DDL by inspecting the real schema state',async()=>{
+ const runner=await readFile(new URL('../backend/workflow-006-migration.mjs',import.meta.url),'utf8');
+ for(const x of ['information_schema.CHECK_CONSTRAINTS','information_schema.TRIGGERS','RESUME: partial schema 006 detected','SCHEMA_6_VERIFY_FAILED','already complete; no DDL needed','temperature_requirement is not null'])assert(runner.includes(x),x);
 });
 test('schema 006 is verified explicitly when schema_migrations reports version 6',async()=>{
  const queries=[];

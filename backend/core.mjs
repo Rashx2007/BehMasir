@@ -114,9 +114,22 @@ const GUIDE_TABS = [
 ];
 const guideNumber = (v) =>
   Number.isInteger(v) && v >= 0 && v <= 100000 ? v : 0;
+const APPEARANCE_MODES = ["light", "dark", "system"];
+const COLOR_THEMES = [
+  "corporate-blue",
+  "teal",
+  "navy-slate",
+  "turquoise",
+  "olive-sage",
+  "muted-indigo",
+  "charcoal-silver",
+  "multicolor",
+];
 export function preferences(p) {
   const out = {
     theme: null,
+    appearance: null,
+    colorTheme: null,
     dismissedGuides: [],
     hideModalCloseHelp: false,
     guideVersion: 0,
@@ -125,6 +138,10 @@ export function preferences(p) {
   };
   if (p?.theme !== null && p?.theme !== undefined)
     out.theme = choice(p.theme, ["system", "light", "dark", "colorful"]);
+  if (p?.appearance !== null && p?.appearance !== undefined)
+    out.appearance = choice(p.appearance, APPEARANCE_MODES);
+  if (p?.colorTheme !== null && p?.colorTheme !== undefined)
+    out.colorTheme = choice(p.colorTheme, COLOR_THEMES);
   if (p?.dismissedGuides) {
     if (!Array.isArray(p.dismissedGuides) || p.dismissedGuides.length > GUIDE_TABS.length)
       fail(422, "تنظیمات نامعتبر است.");
